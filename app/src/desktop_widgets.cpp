@@ -175,6 +175,18 @@ class Restacker : public QObject {
     explicit Restacker(QWindow *window) : QObject(window), m_window(window) {
         setObjectName(QStringLiteral("restacker"));
         window->installEventFilter(this);
+        // The compositor dismisses a layer surface whose output goes away (all
+        // of them while suspended). The window stays open (closeOnDismissed is
+        // off) and gets a new surface once a real output is back.
+        connect(qGuiApp, &QGuiApplication::screenRemoved, this, [this](QScreen *screen) {
+            if (screen == m_window->screen())
+                m_lost = true;
+        });
+        connect(qGuiApp, &QGuiApplication::screenAdded, this, [this](QScreen *screen) {
+            // Qt's placeholder for "no outputs" has an empty geometry.
+            if (m_lost && !screen->geometry().isEmpty())
+                QMetaObject::invokeMethod(this, &Restacker::restore, Qt::QueuedConnection);
+        });
     }
 
     bool eventFilter(QObject *, QEvent *event) override {
@@ -210,8 +222,17 @@ class Restacker : public QObject {
         m_window->show();
     }
 
+    void restore() {
+        if (!m_lost || !m_window->isVisible())
+            return;
+        m_lost = false;
+        m_window->hide();
+        m_window->show();
+    }
+
   private:
     QWindow *m_window;
+    bool m_lost = false;
 };
 #endif
 
@@ -253,6 +274,9 @@ bool DesktopWidgets::attach(QWindow *window, bool above, int x, int y) {
                                                         LayerShellQt::Window::AnchorLeft));
         layer->setExclusiveZone(-1);
         layer->setKeyboardInteractivity(LayerShellQt::Window::KeyboardInteractivityOnDemand);
+        // By default a dismissed surface closes its window; with every note
+        // closed and the main window hidden, Qt then quits the app.
+        layer->setCloseOnDismissed(false);
         placeLayer(layer, window, x, y);
         if (!window->findChild<QObject *>(QStringLiteral("restacker"), Qt::FindDirectChildrenOnly))
             new Restacker(window);
