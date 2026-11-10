@@ -1486,265 +1486,265 @@
 <context>
     <name>StickyNote</name>
     <message>
-        <location filename="../qml/windows/StickyNote.qml" line="189"/>
-        <location filename="../qml/windows/StickyNote.qml" line="697"/>
+        <location filename="../qml/windows/StickyNote.qml" line="191"/>
+        <location filename="../qml/windows/StickyNote.qml" line="757"/>
         <source>Untitled note</source>
         <translation>Başlıksız not</translation>
     </message>
     <message>
-        <location filename="../qml/windows/StickyNote.qml" line="631"/>
+        <location filename="../qml/windows/StickyNote.qml" line="691"/>
         <source>New Note</source>
         <translation>Yeni Not</translation>
     </message>
     <message>
-        <location filename="../qml/windows/StickyNote.qml" line="643"/>
+        <location filename="../qml/windows/StickyNote.qml" line="703"/>
         <source>Expand Note</source>
         <translation>Notu Genişlet</translation>
     </message>
     <message>
-        <location filename="../qml/windows/StickyNote.qml" line="643"/>
+        <location filename="../qml/windows/StickyNote.qml" line="703"/>
         <source>Collapse Note</source>
         <translation>Notu Daralt</translation>
     </message>
     <message>
-        <location filename="../qml/windows/StickyNote.qml" line="684"/>
+        <location filename="../qml/windows/StickyNote.qml" line="744"/>
         <source>Locked: the text is encrypted with your password</source>
         <translation>Kilitli: metin parolanızla şifrelendi</translation>
     </message>
     <message>
-        <location filename="../qml/windows/StickyNote.qml" line="720"/>
+        <location filename="../qml/windows/StickyNote.qml" line="780"/>
         <source>Always on Top (Active) — Click to stay on Desktop</source>
         <translation>Her zaman üstte (etkin) — masaüstünde kalması için tıklayın</translation>
     </message>
     <message>
-        <location filename="../qml/windows/StickyNote.qml" line="720"/>
+        <location filename="../qml/windows/StickyNote.qml" line="780"/>
         <source>On Desktop (Always on Bottom) — Click to Pin on Top</source>
         <translation>Masaüstünde (her zaman altta) — üstte sabitlemek için tıklayın</translation>
     </message>
     <message>
-        <location filename="../qml/windows/StickyNote.qml" line="737"/>
+        <location filename="../qml/windows/StickyNote.qml" line="797"/>
         <source>Reminder: %1</source>
         <translation>Hatırlatıcı: %1</translation>
     </message>
     <message>
-        <location filename="../qml/windows/StickyNote.qml" line="738"/>
+        <location filename="../qml/windows/StickyNote.qml" line="798"/>
         <source>Add a reminder</source>
         <translation>Hatırlatıcı ekle</translation>
     </message>
     <message>
-        <location filename="../qml/windows/StickyNote.qml" line="751"/>
+        <location filename="../qml/windows/StickyNote.qml" line="811"/>
         <source>Note Settings &amp; Color</source>
         <translation>Not Ayarları ve Rengi</translation>
     </message>
     <message>
-        <location filename="../qml/windows/StickyNote.qml" line="767"/>
+        <location filename="../qml/windows/StickyNote.qml" line="827"/>
         <source>Close Note</source>
         <translation>Notu Kapat</translation>
     </message>
     <message>
-        <location filename="../qml/windows/StickyNote.qml" line="866"/>
+        <location filename="../qml/windows/StickyNote.qml" line="926"/>
         <source>%1 image (*.%2)</source>
         <translation>%1 resmi (*.%2)</translation>
     </message>
     <message>
-        <location filename="../qml/windows/StickyNote.qml" line="866"/>
-        <location filename="../qml/windows/StickyNote.qml" line="867"/>
-        <location filename="../qml/windows/StickyNote.qml" line="1131"/>
+        <location filename="../qml/windows/StickyNote.qml" line="926"/>
+        <location filename="../qml/windows/StickyNote.qml" line="927"/>
+        <location filename="../qml/windows/StickyNote.qml" line="1191"/>
         <source>All files (*)</source>
         <translation>Tüm dosyalar (*)</translation>
     </message>
     <message>
-        <location filename="../qml/windows/StickyNote.qml" line="1118"/>
+        <location filename="../qml/windows/StickyNote.qml" line="1178"/>
         <source>%1 B</source>
         <translation>%1 B</translation>
     </message>
     <message>
-        <location filename="../qml/windows/StickyNote.qml" line="1119"/>
+        <location filename="../qml/windows/StickyNote.qml" line="1179"/>
         <source>%1 KB</source>
         <translation>%1 KB</translation>
     </message>
     <message>
-        <location filename="../qml/windows/StickyNote.qml" line="1120"/>
+        <location filename="../qml/windows/StickyNote.qml" line="1180"/>
         <source>%1 MB</source>
         <translation>%1 MB</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/windows/StickyNote.qml" line="1222"/>
+        <location filename="../qml/windows/StickyNote.qml" line="1282"/>
         <source>Replaced %n</source>
         <translation>
             <numerusform>%n değiştirildi</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../qml/windows/StickyNote.qml" line="1369"/>
+        <location filename="../qml/windows/StickyNote.qml" line="1469"/>
         <source>Insert Images or GIFs</source>
         <translation>Resim veya GIF Ekle</translation>
     </message>
     <message>
-        <location filename="../qml/windows/StickyNote.qml" line="1373"/>
+        <location filename="../qml/windows/StickyNote.qml" line="1473"/>
         <source>Images and GIFs (*.png *.jpg *.jpeg *.gif *.webp *.bmp *.svg)</source>
         <translation>Resimler ve GIF’ler (*.png *.jpg *.jpeg *.gif *.webp *.bmp *.svg)</translation>
     </message>
     <message>
-        <location filename="../qml/windows/StickyNote.qml" line="1374"/>
+        <location filename="../qml/windows/StickyNote.qml" line="1474"/>
         <source>Animated GIFs (*.gif)</source>
         <translation>Hareketli GIF’ler (*.gif)</translation>
     </message>
     <message>
-        <location filename="../qml/windows/StickyNote.qml" line="1387"/>
+        <location filename="../qml/windows/StickyNote.qml" line="1487"/>
         <source>Save Image</source>
         <translation>Resmi Kaydet</translation>
     </message>
     <message>
-        <location filename="../qml/windows/StickyNote.qml" line="1398"/>
+        <location filename="../qml/windows/StickyNote.qml" line="1498"/>
         <source>Attach Files</source>
         <translation>Dosya Ekle</translation>
     </message>
     <message>
-        <location filename="../qml/windows/StickyNote.qml" line="1412"/>
+        <location filename="../qml/windows/StickyNote.qml" line="1512"/>
         <source>Open</source>
         <translation>Aç</translation>
     </message>
     <message>
-        <location filename="../qml/windows/StickyNote.qml" line="1412"/>
+        <location filename="../qml/windows/StickyNote.qml" line="1512"/>
         <source>Open (not allowed for programs and scripts)</source>
         <translation>Aç (programlar ve betikler için izin verilmez)</translation>
     </message>
     <message>
-        <location filename="../qml/windows/StickyNote.qml" line="1417"/>
+        <location filename="../qml/windows/StickyNote.qml" line="1517"/>
         <source>Save As…</source>
         <translation>Farklı Kaydet…</translation>
     </message>
     <message>
-        <location filename="../qml/windows/StickyNote.qml" line="1422"/>
+        <location filename="../qml/windows/StickyNote.qml" line="1522"/>
         <source>Remove…</source>
         <translation>Kaldır…</translation>
     </message>
     <message>
-        <location filename="../qml/windows/StickyNote.qml" line="1451"/>
+        <location filename="../qml/windows/StickyNote.qml" line="1551"/>
         <source>Copy Image</source>
         <translation>Resmi Kopyala</translation>
     </message>
     <message>
-        <location filename="../qml/windows/StickyNote.qml" line="1455"/>
+        <location filename="../qml/windows/StickyNote.qml" line="1555"/>
         <source>View Full Size</source>
         <translation>Tam Boyutta Göster</translation>
     </message>
     <message>
-        <location filename="../qml/windows/StickyNote.qml" line="1460"/>
-        <location filename="../qml/windows/StickyNote.qml" line="2054"/>
+        <location filename="../qml/windows/StickyNote.qml" line="1560"/>
+        <location filename="../qml/windows/StickyNote.qml" line="2154"/>
         <source>Align Left</source>
         <translation>Sola Hizala</translation>
     </message>
     <message>
-        <location filename="../qml/windows/StickyNote.qml" line="1464"/>
-        <location filename="../qml/windows/StickyNote.qml" line="2060"/>
+        <location filename="../qml/windows/StickyNote.qml" line="1564"/>
+        <location filename="../qml/windows/StickyNote.qml" line="2160"/>
         <source>Align Center</source>
         <translation>Ortala</translation>
     </message>
     <message>
-        <location filename="../qml/windows/StickyNote.qml" line="1468"/>
-        <location filename="../qml/windows/StickyNote.qml" line="2066"/>
+        <location filename="../qml/windows/StickyNote.qml" line="1568"/>
+        <location filename="../qml/windows/StickyNote.qml" line="2166"/>
         <source>Align Right</source>
         <translation>Sağa Hizala</translation>
     </message>
     <message>
-        <location filename="../qml/windows/StickyNote.qml" line="1474"/>
+        <location filename="../qml/windows/StickyNote.qml" line="1574"/>
         <source>Save Image As…</source>
         <translation>Resmi Farklı Kaydet…</translation>
     </message>
     <message>
-        <location filename="../qml/windows/StickyNote.qml" line="1478"/>
+        <location filename="../qml/windows/StickyNote.qml" line="1578"/>
         <source>Remove Image</source>
         <translation>Resmi Kaldır</translation>
     </message>
     <message>
-        <location filename="../qml/windows/StickyNote.qml" line="1536"/>
+        <location filename="../qml/windows/StickyNote.qml" line="1636"/>
         <source>Title</source>
         <translation>Başlık</translation>
     </message>
     <message>
-        <location filename="../qml/windows/StickyNote.qml" line="1537"/>
+        <location filename="../qml/windows/StickyNote.qml" line="1637"/>
         <source>Note title</source>
         <translation>Not başlığı</translation>
     </message>
     <message>
-        <location filename="../qml/windows/StickyNote.qml" line="1617"/>
+        <location filename="../qml/windows/StickyNote.qml" line="1717"/>
         <source>Remove tag %1</source>
         <translation>%1 etiketini kaldır</translation>
     </message>
     <message>
-        <location filename="../qml/windows/StickyNote.qml" line="1636"/>
+        <location filename="../qml/windows/StickyNote.qml" line="1736"/>
         <source>Add tag</source>
         <translation>Etiket ekle</translation>
     </message>
     <message>
-        <location filename="../qml/windows/StickyNote.qml" line="1636"/>
+        <location filename="../qml/windows/StickyNote.qml" line="1736"/>
         <source>Add tags, press Enter</source>
         <translation>Etiket ekleyin, Enter’a basın</translation>
     </message>
     <message>
-        <location filename="../qml/windows/StickyNote.qml" line="1637"/>
+        <location filename="../qml/windows/StickyNote.qml" line="1737"/>
         <source>Add a tag</source>
         <translation>Etiket ekle</translation>
     </message>
     <message>
-        <location filename="../qml/windows/StickyNote.qml" line="1675"/>
+        <location filename="../qml/windows/StickyNote.qml" line="1775"/>
         <source>High</source>
         <translation>Yüksek</translation>
     </message>
     <message>
-        <location filename="../qml/windows/StickyNote.qml" line="1676"/>
+        <location filename="../qml/windows/StickyNote.qml" line="1776"/>
         <source>Med</source>
         <translation>Orta</translation>
     </message>
     <message>
-        <location filename="../qml/windows/StickyNote.qml" line="1677"/>
+        <location filename="../qml/windows/StickyNote.qml" line="1777"/>
         <source>Low</source>
         <translation>Düşük</translation>
     </message>
     <message>
-        <location filename="../qml/windows/StickyNote.qml" line="1678"/>
+        <location filename="../qml/windows/StickyNote.qml" line="1778"/>
         <source>Priority</source>
         <translation>Öncelik</translation>
     </message>
     <message>
-        <location filename="../qml/windows/StickyNote.qml" line="1729"/>
+        <location filename="../qml/windows/StickyNote.qml" line="1829"/>
         <source>Heading 1 (%1)</source>
         <translation>Başlık 1 (%1)</translation>
     </message>
     <message>
-        <location filename="../qml/windows/StickyNote.qml" line="1749"/>
+        <location filename="../qml/windows/StickyNote.qml" line="1849"/>
         <source>Heading 2 (%1)</source>
         <translation>Başlık 2 (%1)</translation>
     </message>
     <message>
-        <location filename="../qml/windows/StickyNote.qml" line="1776"/>
+        <location filename="../qml/windows/StickyNote.qml" line="1876"/>
         <source>Bold (%1)</source>
         <translation>Kalın (%1)</translation>
     </message>
     <message>
-        <location filename="../qml/windows/StickyNote.qml" line="1796"/>
+        <location filename="../qml/windows/StickyNote.qml" line="1896"/>
         <source>Italic (%1)</source>
         <translation>İtalik (%1)</translation>
     </message>
     <message>
-        <location filename="../qml/windows/StickyNote.qml" line="1816"/>
+        <location filename="../qml/windows/StickyNote.qml" line="1916"/>
         <source>Underline (%1)</source>
         <translation>Altı çizili (%1)</translation>
     </message>
     <message>
-        <location filename="../qml/windows/StickyNote.qml" line="1844"/>
+        <location filename="../qml/windows/StickyNote.qml" line="1944"/>
         <source>Bulleted list (%1) — or type &quot;- &quot;</source>
         <translation>Madde işaretli liste (%1) — ya da &quot;- &quot; yazın</translation>
     </message>
     <message>
-        <location filename="../qml/windows/StickyNote.qml" line="1862"/>
+        <location filename="../qml/windows/StickyNote.qml" line="1962"/>
         <source>Numbered list (%1) — or type &quot;1. &quot;</source>
         <translation>Numaralı liste (%1) — ya da &quot;1. &quot; yazın</translation>
     </message>
     <message>
-        <location filename="../qml/windows/StickyNote.qml" line="1880"/>
+        <location filename="../qml/windows/StickyNote.qml" line="1980"/>
         <source>Checklist (%1) — or type &quot;[ ] &quot;. Tab makes a sub-item.</source>
         <translation>Yapılacaklar listesi (%1) — ya da &quot;[ ] &quot; yazın. Tab alt madde yapar.</translation>
     </message>
@@ -1753,257 +1753,272 @@
         <translation type="vanished">Yapılacaklar listesi (%1) — ya da &quot;[ ] &quot; yazın</translation>
     </message>
     <message>
-        <location filename="../qml/windows/StickyNote.qml" line="1899"/>
+        <location filename="../qml/windows/StickyNote.qml" line="1999"/>
         <source>Code block — or type ``` and press Enter</source>
         <translation>Kod bloğu — ya da ``` yazıp Enter’a basın</translation>
     </message>
     <message>
-        <location filename="../qml/windows/StickyNote.qml" line="1927"/>
+        <location filename="../qml/windows/StickyNote.qml" line="2027"/>
         <source>Text Color</source>
         <translation>Yazı Rengi</translation>
     </message>
     <message>
-        <location filename="../qml/windows/StickyNote.qml" line="1952"/>
+        <location filename="../qml/windows/StickyNote.qml" line="2052"/>
         <source>Default</source>
         <translation>Varsayılan</translation>
     </message>
     <message>
-        <location filename="../qml/windows/StickyNote.qml" line="1953"/>
+        <location filename="../qml/windows/StickyNote.qml" line="2053"/>
         <source>Red</source>
         <translation>Kırmızı</translation>
     </message>
     <message>
-        <location filename="../qml/windows/StickyNote.qml" line="1954"/>
+        <location filename="../qml/windows/StickyNote.qml" line="2054"/>
         <source>Orange</source>
         <translation>Turuncu</translation>
     </message>
     <message>
-        <location filename="../qml/windows/StickyNote.qml" line="1955"/>
+        <location filename="../qml/windows/StickyNote.qml" line="2055"/>
         <source>Yellow</source>
         <translation>Sarı</translation>
     </message>
     <message>
-        <location filename="../qml/windows/StickyNote.qml" line="1956"/>
+        <location filename="../qml/windows/StickyNote.qml" line="2056"/>
         <source>Green</source>
         <translation>Yeşil</translation>
     </message>
     <message>
-        <location filename="../qml/windows/StickyNote.qml" line="1957"/>
+        <location filename="../qml/windows/StickyNote.qml" line="2057"/>
         <source>Cyan</source>
         <translation>Camgöbeği</translation>
     </message>
     <message>
-        <location filename="../qml/windows/StickyNote.qml" line="1958"/>
+        <location filename="../qml/windows/StickyNote.qml" line="2058"/>
         <source>Indigo</source>
         <translation>Çivit</translation>
     </message>
     <message>
-        <location filename="../qml/windows/StickyNote.qml" line="1959"/>
+        <location filename="../qml/windows/StickyNote.qml" line="2059"/>
         <source>Fuchsia</source>
         <translation>Fuşya</translation>
     </message>
     <message>
-        <location filename="../qml/windows/StickyNote.qml" line="2006"/>
+        <location filename="../qml/windows/StickyNote.qml" line="2106"/>
         <source>Insert images or GIFs — or drop them onto the note</source>
         <translation>Resim veya GIF ekleyin — ya da nota sürükleyip bırakın</translation>
     </message>
     <message>
-        <location filename="../qml/windows/StickyNote.qml" line="2024"/>
+        <location filename="../qml/windows/StickyNote.qml" line="2124"/>
         <source>Attach files — or drop them onto the note</source>
         <translation>Dosya ekleyin — ya da nota sürükleyip bırakın</translation>
     </message>
     <message>
-        <location filename="../qml/windows/StickyNote.qml" line="2046"/>
+        <location filename="../qml/windows/StickyNote.qml" line="2146"/>
         <source>More: alignment, find and replace, word count</source>
         <translation>Diğer: hizalama, bul ve değiştir, kelime sayısı</translation>
     </message>
     <message>
-        <location filename="../qml/windows/StickyNote.qml" line="2072"/>
+        <location filename="../qml/windows/StickyNote.qml" line="2172"/>
         <source>Justify</source>
         <translation>İki yana yasla</translation>
     </message>
     <message>
-        <location filename="../qml/windows/StickyNote.qml" line="2080"/>
+        <location filename="../qml/windows/StickyNote.qml" line="2180"/>
         <source>Make Sub-item (Tab)</source>
         <translation>Alt madde yap (Tab)</translation>
     </message>
     <message>
-        <location filename="../qml/windows/StickyNote.qml" line="2086"/>
+        <location filename="../qml/windows/StickyNote.qml" line="2186"/>
         <source>Move Up a Level (Shift+Tab)</source>
         <translation>Üst seviyeye al (Shift+Tab)</translation>
     </message>
     <message>
-        <location filename="../qml/windows/StickyNote.qml" line="2094"/>
+        <location filename="../qml/windows/StickyNote.qml" line="2194"/>
+        <source>Link…</source>
+        <translation>Bağlantı…</translation>
+    </message>
+    <message>
+        <location filename="../qml/windows/StickyNote.qml" line="2200"/>
         <source>Remove Lock…</source>
         <translation>Kilidi Kaldır…</translation>
     </message>
     <message>
-        <location filename="../qml/windows/StickyNote.qml" line="2094"/>
+        <location filename="../qml/windows/StickyNote.qml" line="2200"/>
         <source>Lock with Password…</source>
         <translation>Parolayla Kilitle…</translation>
     </message>
     <message>
-        <location filename="../qml/windows/StickyNote.qml" line="2099"/>
+        <location filename="../qml/windows/StickyNote.qml" line="2205"/>
         <source>Attach File…</source>
         <translation>Dosya Ekle…</translation>
     </message>
     <message>
-        <location filename="../qml/windows/StickyNote.qml" line="2104"/>
+        <location filename="../qml/windows/StickyNote.qml" line="2210"/>
         <source>Find… (%1)</source>
         <translation>Bul… (%1)</translation>
     </message>
     <message>
-        <location filename="../qml/windows/StickyNote.qml" line="2108"/>
+        <location filename="../qml/windows/StickyNote.qml" line="2214"/>
         <source>Replace… (%1)</source>
         <translation>Değiştir… (%1)</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/windows/StickyNote.qml" line="2117"/>
+        <location filename="../qml/windows/StickyNote.qml" line="2223"/>
         <source>%n word(s)</source>
         <translation>
             <numerusform>%n kelime</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/windows/StickyNote.qml" line="2118"/>
+        <location filename="../qml/windows/StickyNote.qml" line="2224"/>
         <source>%n character(s)</source>
         <translation>
             <numerusform>%n karakter</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../qml/windows/StickyNote.qml" line="2119"/>
+        <location filename="../qml/windows/StickyNote.qml" line="2225"/>
         <source>Selection: </source>
         <translation>Seçim: </translation>
     </message>
     <message>
-        <location filename="../qml/windows/StickyNote.qml" line="2146"/>
+        <location filename="../qml/windows/StickyNote.qml" line="2252"/>
         <source>Write your note…</source>
         <translation>Notunuzu yazın…</translation>
     </message>
     <message>
-        <location filename="../qml/windows/StickyNote.qml" line="2147"/>
+        <location filename="../qml/windows/StickyNote.qml" line="2253"/>
         <source>Note content</source>
         <translation>Not içeriği</translation>
     </message>
     <message>
-        <location filename="../qml/windows/StickyNote.qml" line="2255"/>
+        <location filename="../qml/windows/StickyNote.qml" line="2364"/>
         <source>Copied</source>
         <translation>Kopyalandı</translation>
     </message>
     <message>
-        <location filename="../qml/windows/StickyNote.qml" line="2266"/>
+        <location filename="../qml/windows/StickyNote.qml" line="2375"/>
         <source>Copy code</source>
         <translation>Kodu kopyala</translation>
     </message>
     <message>
-        <location filename="../qml/windows/StickyNote.qml" line="2387"/>
+        <location filename="../qml/windows/StickyNote.qml" line="2501"/>
         <source>%1 × %2</source>
         <translation>%1 × %2</translation>
     </message>
     <message>
-        <location filename="../qml/windows/StickyNote.qml" line="2485"/>
+        <location filename="../qml/windows/StickyNote.qml" line="2596"/>
         <source>Double-click to open; click for more</source>
         <translation>Açmak için çift tıklayın; daha fazlası için tıklayın</translation>
     </message>
     <message>
-        <location filename="../qml/windows/StickyNote.qml" line="2486"/>
+        <location filename="../qml/windows/StickyNote.qml" line="2597"/>
         <source>Programs and scripts are never opened from a note; save it to use it</source>
         <translation>Programlar ve betikler nottan asla açılmaz; kullanmak için kaydedin</translation>
     </message>
     <message>
-        <location filename="../qml/windows/StickyNote.qml" line="2544"/>
+        <location filename="../qml/windows/StickyNote.qml" line="2655"/>
         <source>Find in note</source>
         <translation>Notta bul</translation>
     </message>
     <message>
-        <location filename="../qml/windows/StickyNote.qml" line="2555"/>
+        <location filename="../qml/windows/StickyNote.qml" line="2666"/>
         <source>No matches</source>
         <translation>Eşleşme yok</translation>
     </message>
     <message>
-        <location filename="../qml/windows/StickyNote.qml" line="2556"/>
+        <location filename="../qml/windows/StickyNote.qml" line="2667"/>
         <source>%1 of %2</source>
         <translation>%1 / %2</translation>
     </message>
     <message>
-        <location filename="../qml/windows/StickyNote.qml" line="2564"/>
+        <location filename="../qml/windows/StickyNote.qml" line="2675"/>
         <source>Match case</source>
         <translation>Büyük/küçük harf eşleştir</translation>
     </message>
     <message>
-        <location filename="../qml/windows/StickyNote.qml" line="2567"/>
+        <location filename="../qml/windows/StickyNote.qml" line="2678"/>
         <source>Previous (Shift+Enter)</source>
         <translation>Önceki (Shift+Enter)</translation>
     </message>
     <message>
-        <location filename="../qml/windows/StickyNote.qml" line="2568"/>
+        <location filename="../qml/windows/StickyNote.qml" line="2679"/>
         <source>Next (Enter)</source>
         <translation>Sonraki (Enter)</translation>
     </message>
     <message>
-        <location filename="../qml/windows/StickyNote.qml" line="2572"/>
-        <location filename="../qml/windows/StickyNote.qml" line="2597"/>
+        <location filename="../qml/windows/StickyNote.qml" line="2683"/>
+        <location filename="../qml/windows/StickyNote.qml" line="2708"/>
         <source>Replace</source>
         <translation>Değiştir</translation>
     </message>
     <message>
-        <location filename="../qml/windows/StickyNote.qml" line="2575"/>
+        <location filename="../qml/windows/StickyNote.qml" line="2686"/>
         <source>Close (Esc)</source>
         <translation>Kapat (Esc)</translation>
     </message>
     <message>
-        <location filename="../qml/windows/StickyNote.qml" line="2588"/>
+        <location filename="../qml/windows/StickyNote.qml" line="2699"/>
         <source>Replace with</source>
         <translation>Şununla değiştir</translation>
     </message>
     <message>
-        <location filename="../qml/windows/StickyNote.qml" line="2606"/>
+        <location filename="../qml/windows/StickyNote.qml" line="2717"/>
         <source>All</source>
         <translation>Tümü</translation>
     </message>
     <message>
-        <location filename="../qml/windows/StickyNote.qml" line="2658"/>
+        <location filename="../qml/windows/StickyNote.qml" line="2769"/>
         <source>Drop to add to the note — images go into the text, other files are attached</source>
         <translation>Nota eklemek için bırakın — resimler metne girer, diğer dosyalar eklenir</translation>
     </message>
     <message>
-        <location filename="../qml/windows/StickyNote.qml" line="2675"/>
+        <location filename="../qml/windows/StickyNote.qml" line="2786"/>
         <source>Remove this file?</source>
         <translation>Bu dosya kaldırılsın mı?</translation>
     </message>
     <message>
-        <location filename="../qml/windows/StickyNote.qml" line="2679"/>
+        <location filename="../qml/windows/StickyNote.qml" line="2790"/>
         <source>“%1” will be removed from the note and deleted from BetterNotes&apos; storage.</source>
         <translation>“%1” nottan kaldırılacak ve BetterNotes deposundan silinecek.</translation>
     </message>
     <message>
-        <location filename="../qml/windows/StickyNote.qml" line="2694"/>
+        <location filename="../qml/windows/StickyNote.qml" line="2810"/>
+        <source>Link</source>
+        <translation>Bağlantı</translation>
+    </message>
+    <message>
+        <location filename="../qml/windows/StickyNote.qml" line="2818"/>
+        <source>https://… (empty removes the link)</source>
+        <translation>https://… (boş bırakırsan bağlantı kalkar)</translation>
+    </message>
+    <message>
+        <location filename="../qml/windows/StickyNote.qml" line="2830"/>
         <source>Move this note to the trash?</source>
         <translation>Bu not çöp kutusuna taşınsın mı?</translation>
     </message>
     <message>
-        <location filename="../qml/windows/StickyNote.qml" line="2697"/>
+        <location filename="../qml/windows/StickyNote.qml" line="2833"/>
         <source>You can restore it from the library&apos;s Trash for 30 days. Unsaved edits are not kept.</source>
         <translation>Kütüphanedeki Çöp Kutusu’ndan 30 gün içinde geri yükleyebilirsiniz. Kaydedilmemiş değişiklikler saklanmaz.</translation>
     </message>
     <message>
-        <location filename="../qml/windows/StickyNote.qml" line="2705"/>
+        <location filename="../qml/windows/StickyNote.qml" line="2841"/>
         <source>Discard changes and close?</source>
         <translation>Değişiklikler atılıp kapatılsın mı?</translation>
     </message>
     <message>
-        <location filename="../qml/windows/StickyNote.qml" line="2709"/>
+        <location filename="../qml/windows/StickyNote.qml" line="2845"/>
         <source>Unsaved text will be lost. If storage is unavailable, this window may reopen next time.</source>
         <translation>Kaydedilmemiş metin kaybolacak. Depolama kullanılamıyorsa bu pencere bir sonraki sefer yeniden açılabilir.</translation>
     </message>
     <message>
-        <location filename="../qml/windows/StickyNote.qml" line="2724"/>
+        <location filename="../qml/windows/StickyNote.qml" line="2860"/>
         <source>Discard unsaved changes?</source>
         <translation>Kaydedilmemiş değişiklikler atılsın mı?</translation>
     </message>
     <message>
-        <location filename="../qml/windows/StickyNote.qml" line="2727"/>
+        <location filename="../qml/windows/StickyNote.qml" line="2863"/>
         <source>Reload the saved note and discard this draft?</source>
         <translation>Kaydedilmiş not yeniden yüklensin ve bu taslak atılsın mı?</translation>
     </message>

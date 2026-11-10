@@ -34,6 +34,16 @@ class TextFormatter : public QObject {
     Q_INVOKABLE bool containsLink(const QString &text) const;
     // The link target of the character at a document position, or empty.
     Q_INVOKABLE QString anchorAt(QQuickTextDocument *document, int position) const;
+    // The extent of the link at a document position as {start, end}; empty
+    // when there is no link there.
+    Q_INVOKABLE QVariantMap linkRange(QQuickTextDocument *document, int position) const;
+    // Makes start..end a link to href, shown underlined in color; an empty
+    // href removes any link there instead.
+    Q_INVOKABLE void setLink(QQuickTextDocument *document, int start, int end,
+                             const QString &href, const QColor &color);
+    // Text typed at the end of a link takes on the link's format. Unlinks
+    // start..end when it is such text; true if it was.
+    Q_INVOKABLE bool unlinkTyped(QQuickTextDocument *document, int start, int end);
 
     // Turns a paragraph that starts with a list marker ("- ", "* ", ". " or
     // "1. ") into a bulleted or numbered list item once the marker is typed.

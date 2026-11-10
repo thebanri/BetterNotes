@@ -207,6 +207,110 @@ QString TextFormatter::anchorAt(QQuickTextDocument *quickDocument,
     return {};
 }
 
+QVariantMap TextFormatter::linkRange(QQuickTextDocument *quickDocument,
+                                     int position) const {
+    const QString href = anchorAt(quickDocument, position);
+    if (href.isEmpty())
+        return {};
+    // A link never crosses a paragraph; widen over neighbouring fragments
+    // with the same target.
+    const auto block = quickDocument->textDocument()->findBlock(position);
+    int start = -1;
+    int end = -1;
+    for (auto it = block.begin(); !it.atEnd(); ++it) {
+        const auto fragment = it.fragment();
+        const auto format = fragment.charFormat();
+        const bool same = format.isAnchor() && format.anchorHref() == href;
+        const int from = fragment.position();
+        const int to = from + fragment.length();
+        if (same) {
+            if (from != end)
+                start = from;
+            end = to;
+        } else if (start >= 0 && start <= position && position < end) {
+            break;
+        } else {
+            start = end = -1;
+        }
+    }
+    if (start < 0 || position < start || position >= end)
+        return {};
+    return {{QStringLiteral("start"), start}, {QStringLiteral("end"), end}};
+}
+
+namespace {
+// Removes links from start..end. Each fragment keeps its own bold, size and
+// so on; only the link goes.
+void unlink(QTextCursor &cursor, int start, int end) {
+    auto *document = cursor.document();
+    // Collect first: changing formats invalidates fragment iterators.
+    QList<Run> runs;
+    for (auto block = document->findBlock(start);
+         block.isValid() && block.position() < end; block = block.next()) {
+        for (auto it = block.begin(); !it.atEnd(); ++it) {
+            const auto fragment = it.fragment();
+            auto format = fragment.charFormat();
+            const int from = qMax(start, fragment.position());
+            const int to = qMin(end, fragment.position() + fragment.length());
+            if (from >= to || !format.isAnchor())
+                continue;
+            format.setAnchor(false);
+            format.clearProperty(QTextFormat::AnchorHref);
+            format.setFontUnderline(false);
+            format.clearForeground();
+            runs.append({from, to, format});
+        }
+    }
+    for (const auto &run : runs) {
+        cursor.setPosition(run.start);
+        cursor.setPosition(run.end, QTextCursor::KeepAnchor);
+        cursor.setCharFormat(run.format);
+    }
+}
+} // namespace
+
+bool TextFormatter::unlinkTyped(QQuickTextDocument *quickDocument, int start,
+                                int end) {
+    auto *document = quickDocument ? quickDocument->textDocument() : nullptr;
+    if (!document || start <= 0 || start >= end)
+        return false;
+    const QString href = anchorAt(quickDocument, start - 1);
+    if (href.isEmpty() || anchorAt(quickDocument, end) == href)
+        return false;
+    for (int position = start; position < end; ++position)
+        if (anchorAt(quickDocument, position) != href)
+            return false;
+    QTextCursor cursor(document);
+    // Part of the typing, so one undo takes back both.
+    cursor.joinPreviousEditBlock();
+    unlink(cursor, start, end);
+    cursor.endEditBlock();
+    return true;
+}
+
+void TextFormatter::setLink(QQuickTextDocument *quickDocument, int start,
+                            int end, const QString &href, const QColor &color) {
+    auto *document = quickDocument ? quickDocument->textDocument() : nullptr;
+    if (!document || start >= end)
+        return;
+    QTextCursor cursor(document);
+    cursor.beginEditBlock();
+    if (!href.isEmpty()) {
+        QTextCharFormat format;
+        format.setAnchor(true);
+        format.setAnchorHref(href);
+        format.setFontUnderline(true);
+        if (color.isValid())
+            format.setForeground(color);
+        cursor.setPosition(start);
+        cursor.setPosition(end, QTextCursor::KeepAnchor);
+        cursor.mergeCharFormat(format);
+    } else {
+        unlink(cursor, start, end);
+    }
+    cursor.endEditBlock();
+}
+
 int TextFormatter::linkify(QQuickTextDocument *quickDocument,
                            const QColor &color) {
     auto *document = quickDocument ? quickDocument->textDocument() : nullptr;

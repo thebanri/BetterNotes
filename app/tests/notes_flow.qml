@@ -205,6 +205,8 @@ Window {
         body.text = '<a href="file:///etc/hosts">local file</a> text'
         const rect = body.positionToRectangle(2)
         check(window.linkAt(rect.x + 2, rect.y + rect.height / 2) === "file:///etc/hosts", "No link under the click point")
+        input.mouseMove(body, rect.x + 2, rect.y + rect.height / 2)
+        check(window.linkHoverCursor === Qt.PointingHandCursor, "Pointer over a link is not a hand: " + window.linkHoverCursor)
         input.mouseClick(body, rect.x + 2, rect.y + rect.height / 2)
         window.linkClicked.disconnect(record)
         check(clicked === "file:///etc/hosts", "Clicking a link did not reach the handler: " + clicked)
@@ -212,6 +214,29 @@ Window {
         // Past the end of the line is not on the link.
         const lineEnd = body.positionToRectangle(body.length)
         check(window.linkAt(lineEnd.x + 40, lineEnd.y + lineEnd.height / 2) === "", "Empty space opened a link")
+        input.mouseMove(body, lineEnd.x + 40, lineEnd.y + lineEnd.height / 2)
+        check(window.linkHoverCursor === Qt.IBeamCursor, "Pointer off a link is not a text cursor: " + window.linkHoverCursor)
+
+        // A link hidden behind chosen words.
+        body.text = '<p>read the docs today</p>'
+        window.setLink(9, 13, "example.com/docs")
+        const doc = window.imageFormatter
+        check(doc.anchorAt(body.textDocument, 10) === "https://example.com/docs", "Named link not set: " + doc.anchorAt(body.textDocument, 10))
+        check(doc.anchorAt(body.textDocument, 8) === "" && doc.anchorAt(body.textDocument, 13) === "", "Named link spread past its words")
+        check(window.plainContent === "read the docs today", "Adding a link changed the text: " + window.plainContent)
+        const range = doc.linkRange(body.textDocument, 11)
+        check(range.start === 9 && range.end === 13, "Wrong link range: " + JSON.stringify(range))
+        body.deselect()
+        body.cursorPosition = 11
+        check(window.linkTarget().start === 9, "Caret in a link does not offer it for editing")
+        body.forceActiveFocus()
+        body.cursorPosition = 13
+        input.keyClick("x")
+        check(doc.anchorAt(body.textDocument, 13) === "", "Text typed after a named link became part of it")
+        body.remove(13, 14)
+        window.setLink(9, 13, "")
+        check(doc.anchorAt(body.textDocument, 10) === "", "Link not removed")
+        check(window.plainContent === "read the docs today", "Removing a link changed the text")
         body.text = ""
     }
 

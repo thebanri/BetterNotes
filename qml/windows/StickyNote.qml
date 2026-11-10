@@ -19,6 +19,7 @@ ApplicationWindow {
     property alias imageMenu: imageMenu
     property alias imagePreviewWindow: imagePreview
     property alias findBarItem: findBar
+    readonly property int linkHoverCursor: editorMouse.cursorShape
     property alias reminderEditor: reminderEditor
     // "<unix seconds>|<recurrence>" or "", reread whenever it may have changed.
     property string reminder: ""
@@ -1346,6 +1347,46 @@ ApplicationWindow {
         formatter.toggleStyle(contentEditor.textDocument, contentEditor.selectionStart, contentEditor.selectionEnd, tag)
     }
 
+    // Editor length at the last text change, to tell how much was typed.
+    property int typedLength: 0
+
+    // Typing at the end of a link continues the text, not the link.
+    function keepTypingOutOfLinks(grown) {
+        if (hasTextSelection) return
+        const end = contentEditor.cursorPosition
+        formatter.unlinkTyped(contentEditor.textDocument, end - grown, end)
+    }
+
+    // The text a link goes on: the selection, else the link at the caret.
+    function linkTarget() {
+        if (hasTextSelection) return {start: contentEditor.selectionStart, end: contentEditor.selectionEnd}
+        if (!isRichText) return null
+        for (const position of [contentEditor.cursorPosition, contentEditor.cursorPosition - 1]) {
+            const range = formatter.linkRange(contentEditor.textDocument, position)
+            if (range.start !== undefined) return range
+        }
+        return null
+    }
+
+    function editLink() {
+        const range = linkTarget()
+        if (!range) return
+        linkDialog.start = range.start
+        linkDialog.end = range.end
+        linkDialog.address = isRichText ? formatter.anchorAt(contentEditor.textDocument, range.start) : ""
+        showDialog(linkDialog)
+    }
+
+    // Links start..end to an address; an empty address removes the link.
+    // Whether it may open is decided only when clicked (see openLink).
+    function setLink(start, end, address) {
+        let href = address.trim()
+        if (href.length > 0 && !/^[a-z][a-z0-9+.-]*:/i.test(href)) href = "https://" + href
+        contentEditor.select(start, end)
+        if (!prepareSelection()) return
+        formatter.setLink(contentEditor.textDocument, contentEditor.selectionStart, contentEditor.selectionEnd, href, theme.link)
+    }
+
     Shortcut {
         sequence: noteWindow.keys.bold || "Ctrl+B"
         enabled: contentEditor.activeFocus && noteWindow.hasTextSelection
@@ -2149,6 +2190,12 @@ ApplicationWindow {
                         }
                         MenuSeparator {}
                         MenuItem {
+                            objectName: "linkItem"
+                            text: qsTr("Link…")
+                            enabled: noteWindow.hasTextSelection || noteWindow.linkTarget() !== null
+                            onTriggered: noteWindow.editLink()
+                        }
+                        MenuItem {
                             objectName: "lockNoteItem"
                             text: backend.isLocked ? qsTr("Remove Lock…") : qsTr("Lock with Password…")
                             onTriggered: noteWindow.lockRequested(noteWindow.noteId, !backend.isLocked)
@@ -2217,12 +2264,15 @@ ApplicationWindow {
                 selectedTextColor: theme.accentText
                 background: null
                 onTextChanged: {
+                    const grown = length - noteWindow.typedLength
+                    noteWindow.typedLength = length
                     // A GIF frame redraws the document without editing it.
                     if (gifs.updating || noteWindow.loadingContent) return
                     if (text !== backend.draftContent) {
                         backend.editContent(text)
                         autosave.restart()
                         linkScan.restart()
+                        if (grown > 0 && noteWindow.isRichText) Qt.callLater(noteWindow.keepTypingOutOfLinks, grown)
                         // The caret moves past typed text after this signal.
                         Qt.callLater(noteWindow.continueList)
                     }
@@ -2399,9 +2449,14 @@ ApplicationWindow {
                 // Accepting the press also keeps the editor's own text menu
                 // closed; anywhere else the click passes through to it.
                 MouseArea {
+                    id: editorMouse
                     anchors.fill: parent
                     acceptedButtons: Qt.RightButton
                     z: 4
+                    // Qt takes the cursor of this child over any handler on the
+                    // editor, so the link cursor has to be set here.
+                    cursorShape: noteWindow.linkAt(linkHover.point.position.x, linkHover.point.position.y).length > 0
+                        ? Qt.PointingHandCursor : Qt.IBeamCursor
                     onPressed: function(mouse) {
                         if (!noteWindow.selectImageAt(mouse.x, mouse.y)) {
                             mouse.accepted = false
@@ -2481,11 +2536,8 @@ ApplicationWindow {
                         }
                     }
                 }
-                HoverHandler {
-                    id: linkHover
-                    cursorShape: noteWindow.linkAt(linkHover.point.position.x, linkHover.point.position.y).length > 0
-                        ? Qt.PointingHandCursor : Qt.IBeamCursor
-                }
+                // Where the pointer is, for the cursor of editorMouse.
+                HoverHandler { id: linkHover }
             }
         }
 
@@ -2743,6 +2795,31 @@ ApplicationWindow {
             backend.removeAttachment(attachment.id)
             noteWindow.refreshAttachments()
         }
+    }
+
+    // Puts an address behind the selected text, or changes or removes one.
+    Dialog {
+        id: linkDialog
+        objectName: "linkDialog"
+        property int start: 0
+        property int end: 0
+        property alias address: linkField.text
+        anchors.centerIn: parent
+        // Fixed, so retranslating its buttons cannot resize it in a loop.
+        implicitWidth: Math.min(340, noteWindow.width - 24)
+        title: qsTr("Link")
+        modal: true
+        standardButtons: Dialog.Ok | Dialog.Cancel
+        onOpened: { linkField.forceActiveFocus(); linkField.selectAll() }
+        UI.StyledTextField {
+            id: linkField
+            theme: noteWindow.theme
+            width: Math.min(300, noteWindow.width - 64)
+            placeholderText: qsTr("https://… (empty removes the link)")
+            inputMethodHints: Qt.ImhUrlCharactersOnly
+            onAccepted: linkDialog.accept()
+        }
+        onAccepted: noteWindow.setLink(start, end, address)
     }
 
     Dialog {
