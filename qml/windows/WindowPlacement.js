@@ -15,7 +15,9 @@ function fit(saved, screens, fallback, recover) {
             }
         }
     }
-    if (!target) return null
+    // Qt's placeholder while no output exists (e.g. suspend) has no size:
+    // fitting to it would shrink the note to its minimum and save that.
+    if (!target || target.width <= 0 || target.height <= 0) return null
     const width = Math.max(240, Math.min(saved.width, target.width - 32))
     const height = Math.max(180, Math.min(saved.height, target.height - 80))
     const minX = target.virtualX + 16

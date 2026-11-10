@@ -69,6 +69,8 @@ Window {
         check(lateConnected.x === -1200 && lateConnected.screen === left && lateConnected.matched === true, "Late-connecting monitor failed to restore position")
         const huge = Placement.fit({screen: "primary", x: 99999, y: -99999, width: 5000, height: 5000, positioned: true}, [primary], primary, false)
         check(huge.x >= 0 && huge.y >= 40 && huge.width < primary.width && huge.height < primary.height, "Offscreen/oversized geometry not clamped")
+        const placeholder = {name: "", virtualX: 0, virtualY: 0, width: 0, height: 0}
+        check(Placement.fit(saved, [placeholder], placeholder, false) === null, "Note fitted to the no-output placeholder screen")
         check(!platformInfo.canPositionWindows("wayland") && !platformInfo.canPositionWindows("wayland-egl"), "Wayland must not restore absolute positions")
         check(!platformInfo.canPositionWindows("unknown"), "Unknown platforms must degrade safely")
         check(platformInfo.canPositionWindows("xcb"), "X11 placement unavailable")
