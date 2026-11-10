@@ -513,6 +513,31 @@ fn print_note_detail(data: Option<&serde_json::Value>) {
     println!("{content}");
 }
 
+/// Passes a GUI launch to the instance already running, then exits.
+fn hand_over(
+    socket_path: &Path,
+    args: &[String],
+    open_paths: Vec<String>,
+) -> std::process::ExitCode {
+    if !open_paths.is_empty() {
+        let _ = send_request(socket_path, &IpcRequest::OpenFiles { paths: open_paths });
+        println!("BetterNotes: opened the files in the running instance.");
+        return std::process::ExitCode::SUCCESS;
+    }
+    if args.iter().any(|a| a == "-q" || a == "--quick-capture") {
+        let _ = send_request(socket_path, &IpcRequest::QuickCapture);
+        println!("BetterNotes: opened Quick Capture in running instance.");
+        return std::process::ExitCode::SUCCESS;
+    }
+    if args.iter().any(|a| a == "-b" || a == "--background") {
+        println!("BetterNotes: application is already running in background.");
+        return std::process::ExitCode::SUCCESS;
+    }
+    let _ = send_request(socket_path, &IpcRequest::Activate);
+    println!("BetterNotes: activated running instance window.");
+    std::process::ExitCode::SUCCESS
+}
+
 fn main() -> std::process::ExitCode {
     let args: Vec<String> = std::env::args().collect();
     let global_flags: &[String] = match args.get(1) {
@@ -928,23 +953,7 @@ fn main() -> std::process::ExitCode {
 
     // Single-instance coordination for GUI launch
     if is_server_running(&socket_path) {
-        if !open_paths.is_empty() {
-            let _ = send_request(&socket_path, &IpcRequest::OpenFiles { paths: open_paths });
-            println!("BetterNotes: opened the files in the running instance.");
-            return std::process::ExitCode::SUCCESS;
-        }
-        if args.iter().any(|a| a == "-q" || a == "--quick-capture") {
-            let _ = send_request(&socket_path, &IpcRequest::QuickCapture);
-            println!("BetterNotes: opened Quick Capture in running instance.");
-            return std::process::ExitCode::SUCCESS;
-        }
-        if args.iter().any(|a| a == "-b" || a == "--background") {
-            println!("BetterNotes: application is already running in background.");
-            return std::process::ExitCode::SUCCESS;
-        }
-        let _ = send_request(&socket_path, &IpcRequest::Activate);
-        println!("BetterNotes: activated running instance window.");
-        return std::process::ExitCode::SUCCESS;
+        return hand_over(&socket_path, &args, open_paths);
     }
 
     // Primary instance starts the IPC server
@@ -1058,6 +1067,15 @@ fn main() -> std::process::ExitCode {
     }) {
         Ok(server) => Some(server),
         Err(e) => {
+            // Another instance started at the same moment (at login, autostart
+            // and session restore both launch the app) and took the socket
+            // first: hand over to it once it answers instead of running twice.
+            for _ in 0..30 {
+                if is_server_running(&socket_path) {
+                    return hand_over(&socket_path, &args, open_paths);
+                }
+                std::thread::sleep(Duration::from_millis(100));
+            }
             eprintln!("BetterNotes: Warning - could not start IPC listener: {e}");
             None
         }
