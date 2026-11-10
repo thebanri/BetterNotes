@@ -6,6 +6,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.18] - 2026-11-10
+
+### Added
+- A Link… item in a note's text menu puts an address behind the selected words, or changes or removes the link at the caret. Text typed right after a link no longer becomes part of it, and the pointer turns into a hand over links.
+
+### Fixed
+- BetterNotes quit when the computer went to sleep while notes were shown as desktop widgets: every monitor disappears during suspend, the compositor dismissed each note, and with the main window hidden the app exited. A session that slept shortly after login woke without BetterNotes. Notes now stay open and come back when a monitor returns.
+- Notes shrank to their minimum size (240×180) after sleep or a restart, because they were fitted to Qt's size-less placeholder screen while no monitor was connected and that size was saved.
+- Open notes were not restored after logging out or restarting the app; quitting now keeps them marked open with their geometry.
+- A note's position and monitor are kept when a monitor connects late at login or wakes late from sleep, and a note dragged to another monitor is saved with that monitor.
+- The AppImage built with Qt 6.12 aborted at start with no platform plugin.
+
 ## [0.1.17] - 2026-10-26
 
 ### Fixed

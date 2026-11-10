@@ -54,6 +54,11 @@
   <content_rating type="oars-1.1"/>
 
   <releases>
+    <release version="0.1.18" date="2026-11-10">
+      <description>
+        <p>Links can be put behind chosen words. BetterNotes no longer quits when the computer sleeps, notes no longer shrink after sleep or a restart, and open notes come back with their position and monitor after logging in.</p>
+      </description>
+    </release>
     <release version="0.1.17" date="2026-10-26">
       <description>
         <p>Text and images copied from a note now paste into other apps with their images, and a single copied image pastes into file managers as its file.</p>
