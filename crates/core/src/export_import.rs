@@ -58,7 +58,10 @@ pub fn export_notes_json(notes: &[ExportNote], output_path: &Path) -> Result<()>
     // Atomic write to avoid partial/corrupted export files
     let tmp_path = output_path.with_extension("tmp_export");
     fs::write(&tmp_path, json)?;
-    fs::rename(&tmp_path, output_path)?;
+    if let Err(error) = fs::rename(&tmp_path, output_path) {
+        let _ = fs::remove_file(&tmp_path);
+        return Err(error.into());
+    }
     Ok(())
 }
 

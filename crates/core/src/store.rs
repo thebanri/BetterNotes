@@ -35,8 +35,9 @@ impl NoteStore {
     /// Errors never trigger deletion, replacement or a fallback to volatile storage.
     pub fn open(path: &Path) -> Result<Self> {
         let mut connection = Connection::open(path)?;
-        // Bound synchronous GUI waits when another process holds the write lock.
-        connection.busy_timeout(Duration::from_millis(250))?;
+        // Bound synchronous GUI waits when another process holds the write lock,
+        // while tolerating brief concurrent autosaves or automatic backups.
+        connection.busy_timeout(Duration::from_millis(500))?;
         connection.pragma_update(None, "foreign_keys", true)?;
         migrate(&mut connection, INITIAL_SCHEMA)?;
         connection.pragma_update(None, "journal_mode", "WAL")?;
@@ -205,30 +206,45 @@ impl NoteStore {
                 crate::preview::to_plain_text(&draft.content),
             )
         };
-        let changed = self.connection.execute(
-            "UPDATE notes SET title = ?1, content = ?2, updated_at = ?3, revision = ?4,
-                    priority = ?5, is_archived = ?6, is_pinned = ?7, search_text = ?10,
-                    is_locked = ?11
-             WHERE id = ?8 AND revision = ?9",
-            params![
-                draft.title,
-                stored,
-                updated_at,
-                revision,
-                draft.priority,
-                if draft.is_archived { 1 } else { 0 },
-                if draft.is_pinned { 1 } else { 0 },
-                draft.id,
-                draft.revision,
-                search_text,
-                draft.is_locked
-            ],
-        )?;
-        if changed != 1 {
-            return Err(Error::Conflict);
-        }
+        self.connection.execute_batch("SAVEPOINT update_note")?;
+        let update_result = (|| -> Result<()> {
+            let changed = self.connection.execute(
+                "UPDATE notes SET title = ?1, content = ?2, updated_at = ?3, revision = ?4,
+                        priority = ?5, is_archived = ?6, is_pinned = ?7, search_text = ?10,
+                        is_locked = ?11
+                 WHERE id = ?8 AND revision = ?9",
+                params![
+                    draft.title,
+                    stored,
+                    updated_at,
+                    revision,
+                    draft.priority,
+                    if draft.is_archived { 1 } else { 0 },
+                    if draft.is_pinned { 1 } else { 0 },
+                    draft.id,
+                    draft.revision,
+                    search_text,
+                    draft.is_locked
+                ],
+            )?;
+            if changed != 1 {
+                return Err(Error::Conflict);
+            }
 
-        self.sync_tags(draft.id, &draft.tags)?;
+            self.sync_tags(draft.id, &draft.tags)?;
+            Ok(())
+        })();
+        match update_result {
+            Ok(()) => {
+                self.connection.execute_batch("RELEASE update_note")?;
+            }
+            Err(error) => {
+                let _ = self
+                    .connection
+                    .execute_batch("ROLLBACK TO update_note; RELEASE update_note;");
+                return Err(error);
+            }
+        }
 
         Ok(Note {
             updated_at,
@@ -320,18 +336,33 @@ impl NoteStore {
     /// Moves a note to the trash, at the revision the caller last saw, and
     /// closes its window.
     pub fn move_to_trash(&self, note: &Note) -> Result<()> {
-        let changed = self.connection.execute(
-            "UPDATE notes SET deleted_at = ?1 WHERE id = ?2 AND revision = ?3 AND deleted_at IS NULL",
-            params![now_millis()?, note.id, note.revision],
-        )?;
-        if changed != 1 {
-            return Err(Error::Conflict);
+        self.connection.execute_batch("SAVEPOINT move_to_trash")?;
+        let trash_result = (|| -> Result<()> {
+            let changed = self.connection.execute(
+                "UPDATE notes SET deleted_at = ?1 WHERE id = ?2 AND revision = ?3 AND deleted_at IS NULL",
+                params![now_millis()?, note.id, note.revision],
+            )?;
+            if changed != 1 {
+                return Err(Error::Conflict);
+            }
+            self.connection.execute(
+                "UPDATE note_windows SET is_open = 0 WHERE note_id = ?1",
+                [note.id],
+            )?;
+            Ok(())
+        })();
+        match trash_result {
+            Ok(()) => {
+                self.connection.execute_batch("RELEASE move_to_trash")?;
+                Ok(())
+            }
+            Err(error) => {
+                let _ = self
+                    .connection
+                    .execute_batch("ROLLBACK TO move_to_trash; RELEASE move_to_trash;");
+                Err(error)
+            }
         }
-        self.connection.execute(
-            "UPDATE note_windows SET is_open = 0 WHERE note_id = ?1",
-            [note.id],
-        )?;
-        Ok(())
     }
 
     pub fn restore_from_trash(&self, id: i64) -> Result<()> {

@@ -487,14 +487,14 @@ ApplicationWindow {
         } else if (action === "pin" || action === "unpin") {
             const pinned = action === "pin"
             if (sticky) {
-                if (sticky.editorBackend.setPinned(pinned)) sticky.flush()
+                if (sticky.flush() && sticky.editorBackend.setPinned(pinned)) sticky.flush()
             } else {
                 backend.setNotePinned(id, pinned)
             }
         } else if (action === "archive" || action === "restore") {
             const archived = action === "archive"
             if (sticky) {
-                if (sticky.editorBackend.setArchived(archived) && sticky.flush() && archived) {
+                if (sticky.flush() && sticky.editorBackend.setArchived(archived) && sticky.flush() && archived) {
                     // Archiving puts a note away, so its window goes too.
                     sticky.dismissNote()
                 }
@@ -514,7 +514,7 @@ ApplicationWindow {
             }
             let done
             if (sticky) {
-                done = sticky.editorBackend.setLocked(locking) && sticky.flush()
+                done = sticky.flush() && sticky.editorBackend.setLocked(locking) && sticky.flush()
             } else {
                 done = backend.setNoteLocked(id, locking)
             }
@@ -1362,7 +1362,13 @@ ApplicationWindow {
 
                 Item { Layout.fillHeight: true }
                 UI.AppIcon {
-                    name: window.searchFilter.length > 0 ? "search" : (window.filterTab === "archived" ? "archive" : "sticky-note")
+                    name: {
+                        if (window.searchFilter.length > 0) return "search"
+                        if (window.filterTab === "archived") return "archive"
+                        if (window.filterTab === "reminders") return "bell"
+                        if (window.filterTab === "trash") return "trash"
+                        return "sticky-note"
+                    }
                     size: 40
                     strokeWidth: 1.4
                     color: theme.textMuted
@@ -1373,6 +1379,8 @@ ApplicationWindow {
                         if (window.searchFilter.length > 0) return qsTr("No matching notes")
                         if (window.filterTab === "archived") return qsTr("The archive is empty")
                         if (window.filterTab === "pinned") return qsTr("No pinned notes")
+                        if (window.filterTab === "reminders") return qsTr("No reminders")
+                        if (window.filterTab === "trash") return qsTr("Trash is empty")
                         if (window.tagFilter.length > 0) return qsTr("No notes with this tag")
                         return qsTr("No notes yet")
                     }
@@ -1386,6 +1394,8 @@ ApplicationWindow {
                         if (window.searchFilter.length > 0) return qsTr("Try another word, or look in the archive.")
                         if (window.filterTab === "archived") return qsTr("Archived notes are kept here, out of the way.")
                         if (window.filterTab === "pinned") return qsTr("Pin a note to keep it at the top of the list.")
+                        if (window.filterTab === "reminders") return qsTr("Set a reminder on a note to get notified when it is time.")
+                        if (window.filterTab === "trash") return qsTr("Deleted notes stay here for 30 days before being removed.")
                         return qsTr("Create a note to keep it on your desktop.")
                     }
                     font.pixelSize: 13
@@ -1521,7 +1531,7 @@ ApplicationWindow {
         anchors.bottomMargin: shown ? 24 : 8
         opacity: shown ? 1 : 0
         visible: opacity > 0
-        implicitWidth: toastLabel.implicitWidth + 32
+        implicitWidth: Math.min(toastLabel.implicitWidth + 32, window.width - 48)
         implicitHeight: 36
         radius: 18
         color: theme.textPrimary
@@ -1530,6 +1540,10 @@ ApplicationWindow {
         Label {
             id: toastLabel
             anchors.centerIn: parent
+            width: Math.min(implicitWidth, parent.width - 24)
+            textFormat: Text.PlainText
+            elide: Text.ElideRight
+            horizontalAlignment: Text.AlignHCenter
             font.pixelSize: 12
             color: theme.windowBackground
         }
@@ -2243,10 +2257,25 @@ ApplicationWindow {
         }
     }
 
+    function activeLibraryNote() {
+        if (noteGrid.currentIndex >= 0 && noteGrid.currentIndex < visibleNotes.length) {
+            return visibleNotes[noteGrid.currentIndex]
+        }
+        const selected = Object.keys(selectedIds)
+        if (selected.length === 1) {
+            return visibleNotes.find(function(note) { return note.id === selected[0] }) || null
+        }
+        return null
+    }
+
     UI.CommandPalette {
         id: commandPalette
         theme: window.theme
         backend: window.libraryBackend
+        keys: window.keys
+        onClosed: {
+            if (window.searchFilter.length > 0) backend.search(window.searchFilter)
+        }
         onNoteSelected: function(id) { window.openNote(id) }
         onActionTriggered: function(action) {
             if (action === "new_note") window.createNote()
@@ -2254,10 +2283,16 @@ ApplicationWindow {
             else if (action === "show_all") window.showAllNotes()
             else if (action === "arrange") window.arrangeNotesWithFeedback()
             else if (action === "hide_all") window.hideAllNotes()
-            else if (action === "toggle_theme") {
-                if (backend.themeMode === "system") backend.setThemeMode("light")
-                else if (backend.themeMode === "light") backend.setThemeMode("dark")
-                else backend.setThemeMode("system")
+            else if (action === "toggle_theme") window.cycleThemeMode()
+            else if (action === "toggle_pin" || action === "toggle_archive" || action === "delete_note") {
+                const note = window.activeLibraryNote()
+                if (!note || note.trashed) {
+                    window.showToast(qsTr("Select a note in the library first."))
+                    return
+                }
+                if (action === "toggle_pin") window.noteAction(note.id, note.pinned ? "unpin" : "pin")
+                else if (action === "toggle_archive") window.noteAction(note.id, note.archived ? "restore" : "archive")
+                else window.noteAction(note.id, "delete")
             }
             else if (action === "diagnostics") diagnosticsDialog.open()
             else if (action === "export_json") exportJsonDialog.open()

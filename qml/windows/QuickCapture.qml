@@ -19,6 +19,7 @@ ApplicationWindow {
 
     property Themes.Theme theme: null
     property string activeScreenName: screen ? screen.name : ""
+    property string errorText: ""
     signal noteCreated(string noteId)
 
     NotesBackend {
@@ -27,23 +28,37 @@ ApplicationWindow {
     }
 
     function saveAndClose() {
+        // qmllint disable missing-property
+        Qt.inputMethod.commit()
+        // qmllint enable missing-property
         const titleText = titleInput.text.trim()
         const bodyText = contentInput.text.trim()
         if (titleText.length === 0 && bodyText.length === 0) {
             captureWindow.close()
             return
         }
-        if (captureBackend.createNote()) {
-            captureBackend.editTitle(titleText.length > 0 ? titleText : qsTr("Quick capture"))
-            captureBackend.editContent(bodyText)
-            captureBackend.save()
-            captureWindow.noteCreated(captureBackend.currentId)
+        errorText = ""
+        if (!captureBackend.ready && !captureBackend.initialize()) {
+            errorText = captureBackend.errorMessage || qsTr("Could not open note storage.")
+            return
         }
+        if (!captureBackend.createNote()) {
+            errorText = captureBackend.errorMessage || qsTr("Could not create the note.")
+            return
+        }
+        captureBackend.editTitle(titleText.length > 0 ? titleText : qsTr("Quick capture"))
+        captureBackend.editContent(bodyText)
+        if (!captureBackend.save()) {
+            errorText = captureBackend.errorMessage || qsTr("Could not save the note.")
+            return
+        }
+        captureWindow.noteCreated(captureBackend.currentId)
         captureWindow.close()
     }
 
     onVisibleChanged: {
         if (visible) {
+            errorText = ""
             titleInput.text = ""
             contentInput.text = ""
             contentInput.forceActiveFocus()
@@ -97,6 +112,17 @@ ApplicationWindow {
         anchors.margins: 10
         spacing: 8
 
+        Label {
+            visible: captureWindow.errorText.length > 0
+            text: captureWindow.errorText
+            textFormat: Text.PlainText
+            wrapMode: Text.WordWrap
+            font.pixelSize: 12
+            color: captureWindow.theme ? captureWindow.theme.danger : "#ef4444"
+            Layout.fillWidth: true
+            Accessible.role: Accessible.AlertMessage
+        }
+
         TextField {
             id: titleInput
             Layout.fillWidth: true
@@ -130,12 +156,6 @@ ApplicationWindow {
                 selectByMouse: true
                 background: Rectangle {
                     color: "transparent"
-                }
-                Keys.onReturnPressed: function(event) {
-                    if (event.modifiers & Qt.ControlModifier) {
-                        captureWindow.saveAndClose()
-                        event.accepted = true
-                    }
                 }
             }
         }
@@ -178,5 +198,5 @@ ApplicationWindow {
     }
 
     Shortcut { sequence: "Escape"; context: Qt.WindowShortcut; onActivated: captureWindow.close() }
-    Shortcut { sequence: "Ctrl+Return"; context: Qt.WindowShortcut; onActivated: captureWindow.saveAndClose() }
+    Shortcut { sequences: ["Ctrl+Return", "Ctrl+Enter"]; context: Qt.WindowShortcut; onActivated: captureWindow.saveAndClose() }
 }

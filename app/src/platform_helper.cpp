@@ -10,9 +10,13 @@
 #include <QMimeData>
 #include <QMimeDatabase>
 #include <QRegularExpression>
+#include <QSocketNotifier>
 #include <QStandardPaths>
 #include <QUrl>
 #include <QtWidgets/QApplication>
+#include <csignal>
+#include <sys/socket.h>
+#include <unistd.h>
 #include "cxx-qt-lib/qguiapplication.h"
 #include "cxx-qt-lib/qcoreapplication.h"
 
@@ -227,4 +231,40 @@ bool platformCopyImageFile(const QString& path) {
     data->setUrls({QUrl::fromLocalFile(path)});
     app->clipboard()->setMimeData(data);
     return true;
+}
+
+namespace {
+int shutdownSignalFds[2] = {-1, -1};
+
+void handleUnixTerminationSignal(int) {
+    if (shutdownSignalFds[0] < 0)
+        return;
+    const char byte = 1;
+    const auto written = ::write(shutdownSignalFds[0], &byte, sizeof(byte));
+    Q_UNUSED(written);
+}
+} // namespace
+
+// Routes SIGTERM, SIGINT and SIGHUP into Qt's event loop so Qt.application.aboutToQuit
+// runs and open sticky notes flush unsaved drafts cleanly on logout or termination.
+void platformInstallSignalHandlers() {
+    auto *app = QCoreApplication::instance();
+    if (!app || shutdownSignalFds[0] >= 0)
+        return;
+    if (::socketpair(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC | SOCK_NONBLOCK, 0, shutdownSignalFds) != 0)
+        return;
+    auto *notifier = new QSocketNotifier(shutdownSignalFds[1], QSocketNotifier::Read, app);
+    QObject::connect(notifier, &QSocketNotifier::activated, app, [notifier] {
+        notifier->setEnabled(false);
+        char buf[16];
+        while (::read(shutdownSignalFds[1], buf, sizeof(buf)) > 0) {}
+        QCoreApplication::quit();
+    });
+    struct sigaction action {};
+    action.sa_handler = handleUnixTerminationSignal;
+    sigemptyset(&action.sa_mask);
+    action.sa_flags = SA_RESTART;
+    sigaction(SIGTERM, &action, nullptr);
+    sigaction(SIGINT, &action, nullptr);
+    sigaction(SIGHUP, &action, nullptr);
 }

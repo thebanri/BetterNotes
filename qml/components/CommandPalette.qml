@@ -14,8 +14,20 @@ Popup {
 
     property Theme theme: null
     property var backend: null
+    property var keys: ({})
     signal noteSelected(string noteId)
     signal actionTriggered(string action)
+
+    readonly property string highlightBg: theme && theme.isDark ? "#806a1f" : "#fde68a"
+
+    function formatSnippet(raw) {
+        if (!raw || raw.indexOf("\ue000") < 0) return raw || ""
+        const escaped = raw.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+        const mark = "<span style=\"background-color:" + highlightBg + "; font-weight:600;\">"
+        let html = escaped.replace(/\ue000/g, mark).replace(/\ue001/g, "</span>")
+        if ((html.match(/<span/g) || []).length > (html.match(/<\/span>/g) || []).length) html += "</span>"
+        return html
+    }
 
     x: Math.round((parent.width - width) / 2)
     y: Math.min(80, Math.round((parent.height - height) / 3))
@@ -47,8 +59,8 @@ Popup {
     }
 
     property var staticCommands: [
-        { id: "new_note", title: qsTr("📝 New note"), subtitle: qsTr("Create a fresh desktop sticky note"), shortcut: "Ctrl+N" },
-        { id: "quick_capture", title: qsTr("⚡ Quick capture"), subtitle: qsTr("Open fast note capture scratchpad"), shortcut: "Ctrl+Alt+Space" },
+        { id: "new_note", title: qsTr("📝 New note"), subtitle: qsTr("Create a fresh desktop sticky note"), shortcut: keys.new_note || "Ctrl+N" },
+        { id: "quick_capture", title: qsTr("⚡ Quick capture"), subtitle: qsTr("Open fast note capture scratchpad"), shortcut: keys.quick_capture || "Ctrl+Alt+Space" },
         { id: "show_all", title: qsTr("👁️ Show all notes"), subtitle: qsTr("Bring all sticky notes to front"), shortcut: "" },
         { id: "arrange", title: qsTr("🧩 Arrange notes"), subtitle: qsTr("Line up the open notes on this screen"), shortcut: "" },
         { id: "hide_all", title: qsTr("🙈 Hide all notes"), subtitle: qsTr("Minimize all sticky notes"), shortcut: "" },
@@ -215,8 +227,9 @@ Popup {
                             }
 
                             Label {
-                                text: delegateItem.modelData.subtitle
-                                textFormat: Text.PlainText
+                                readonly property bool marked: delegateItem.modelData.subtitle.indexOf("\ue000") >= 0
+                                text: marked ? palette.formatSnippet(delegateItem.modelData.subtitle) : delegateItem.modelData.subtitle
+                                textFormat: marked ? Text.RichText : Text.PlainText
                                 font.pixelSize: 11
                                 color: palette.theme ? palette.theme.textSecondary : "#64748b"
                                 elide: Text.ElideRight

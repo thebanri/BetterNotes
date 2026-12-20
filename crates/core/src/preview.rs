@@ -48,6 +48,16 @@ pub fn to_plain_text(content: &str) -> String {
         };
         out.push_str(&decode_entities(&rest[..open]));
         let after = &rest[open + 1..];
+        // A `<` followed by whitespace, digits or operators (e.g. "a < b", "x < 5")
+        // is plain text, not an HTML tag; keep it so the rest of the note is not dropped.
+        let starts_tag = after.as_bytes().first().is_some_and(|byte| {
+            byte.is_ascii_alphabetic() || *byte == b'/' || *byte == b'!' || *byte == b'?'
+        });
+        if !starts_tag {
+            out.push('<');
+            rest = after;
+            continue;
+        }
         let Some(close) = after.find('>') else {
             // An unterminated tag means the remainder is markup, not text.
             break;
@@ -245,6 +255,13 @@ mod tests {
     #[test]
     fn unclosed_skipped_element_drops_the_remainder() {
         assert_eq!(plain_preview("visible<style>p{}", 40), "visible");
+    }
+
+    #[test]
+    fn plain_text_comparisons_with_less_than_are_preserved() {
+        assert_eq!(to_plain_text("if a < b then keep"), "if a < b then keep");
+        assert_eq!(plain_preview("x < 5 and y <= 10", 40), "x < 5 and y <= 10");
+        assert_eq!(plain_preview("1 < 2", 40), "1 < 2");
     }
 
     #[test]

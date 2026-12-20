@@ -749,6 +749,64 @@ Window {
         check(sticky.deleteConfirmed(), "Could not clean up the locked note")
     }
 
+    // Text preservation across open/close: literal HTML in plain text, title
+    // edits without textEdited, pending tags, metadata edits not clobbering
+    // rich-text drafts, and expanding a collapsed note restoring boxes.
+    function assertOpenClosePreservation(library) {
+        let sticky = library.createNote()
+        const id = sticky.noteId
+        const titleInput = findItem(sticky.contentItem, "titleEditor")
+        const body = findItem(sticky.contentItem, "contentEditor")
+        const tagInput = findItem(sticky.contentItem, "tagInput")
+
+        // Programmatic / IME-style title edit (without textEdited) + literal HTML
+        // tags in plain text + pending tag text not submitted with Enter.
+        const literalHtml = "Snippet:\n<html>\n<h1>Title</h1>\n<u>under</u>\n<img src=\"x\">\n1 < 2"
+        titleInput.text = "IME Title"
+        body.text = literalHtml
+        tagInput.text = "pending-tag"
+        sticky.dismissNote()
+
+        sticky = library.openNote(id)
+        const reopenedTitle = findItem(sticky.contentItem, "titleEditor")
+        const reopenedBody = findItem(sticky.contentItem, "contentEditor")
+        check(reopenedTitle.text === "IME Title", "Title edit without textEdited was lost on close: " + reopenedTitle.text)
+        check(!sticky.isRichText, "Plain text containing literal HTML tags was misinterpreted as rich text")
+        check(sticky.plainContent === literalHtml, "Literal HTML tags disappeared on reopen: " + JSON.stringify(sticky.plainContent))
+        check(sticky.editorBackend.tags.indexOf("pending-tag") >= 0, "Pending tag text was lost on close")
+
+        // Changing priority / tags / pin on a rich-text note must not reload
+        // the editor or wipe text / undo history.
+        reopenedBody.select(0, 7)
+        sticky.toggleInlineStyle("b")
+        check(sticky.isRichText, "Note did not switch to rich text")
+        const beforeText = reopenedBody.text
+        sticky.editorBackend.setPriority(3)
+        sticky.addTags("keep-draft")
+        sticky.editorBackend.setPinned(true)
+        check(reopenedBody.text === beforeText, "Metadata edit reloaded/altered editor text")
+        check(sticky.plainContent === literalHtml, "Metadata edit lost note text")
+
+        // Collapsed note with a checklist restores checkboxes when expanded.
+        reopenedBody.text = ""
+        sticky.requestActivate()
+        reopenedBody.forceActiveFocus()
+        input.wait(20)
+        for (const key of "[ ] task") {
+            input.keyClick(key)
+            input.wait(1)
+        }
+        check(sticky.plainContent === "task", "Checklist input was not typed: " + JSON.stringify(sticky.plainContent))
+        sticky.toggleCollapsed()
+        sticky.dismissNote()
+        sticky = library.openNote(id)
+        check(sticky.collapsed, "Reopened note did not stay collapsed")
+        sticky.toggleCollapsed()
+        input.wait(30)
+        check(sticky.checkBoxes.length === 1, "Expanding a collapsed note did not restore checklist boxes (plain=" + JSON.stringify(sticky.plainContent) + ", html=" + JSON.stringify(sticky.editorBackend.draftContent) + ")")
+        check(sticky.deleteConfirmed(), "Open/close preservation cleanup failed")
+    }
+
     // The interface switches to Turkish and back without a restart.
     function assertLanguage(library) {
         const backend = library.libraryBackend
@@ -1137,6 +1195,7 @@ Window {
                 harness.assertBackups(harness.library)
                 harness.assertAppearanceAndShortcuts(harness.library)
                 harness.assertLockedNotes(harness.library)
+                harness.assertOpenClosePreservation(harness.library)
                 harness.assertLanguage(harness.library)
                 const extras = harness.library.createNote()
                 harness.assertEditorExtras(extras)

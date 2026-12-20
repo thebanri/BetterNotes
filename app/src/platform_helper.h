@@ -13,3 +13,4 @@ QString platformClipboardImageToFile();
 bool platformCopyImageFile(const QString& path);
 QString platformClipboardImageUrls();
 void platformKeepCopiedImages();
+void platformInstallSignalHandlers();

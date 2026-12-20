@@ -25,6 +25,8 @@ pub mod ffi {
         fn platformClipboardImageToFile() -> QString;
         fn platformCopyImageFile(path: &QString) -> bool;
         fn platformClipboardImageUrls() -> QString;
+        #[allow(dead_code)]
+        fn platformInstallSignalHandlers();
     }
     extern "RustQt" {
         #[qobject]
@@ -50,11 +52,11 @@ pub mod ffi {
         #[qproperty(i32, current_index, READ, NOTIFY = selection_changed, cxx_name = "currentIndex")]
         #[qproperty(QString, draft_title, READ, NOTIFY = selection_changed, cxx_name = "draftTitle")]
         #[qproperty(QString, draft_content, READ, NOTIFY = selection_changed, cxx_name = "draftContent")]
-        #[qproperty(bool, is_pinned, READ, NOTIFY = selection_changed, cxx_name = "isPinned")]
-        #[qproperty(bool, is_archived, READ, NOTIFY = selection_changed, cxx_name = "isArchived")]
-        #[qproperty(i32, priority, READ, NOTIFY = selection_changed)]
-        #[qproperty(QStringList, tags, READ, NOTIFY = selection_changed)]
-        #[qproperty(QString, tags_text, READ, NOTIFY = selection_changed, cxx_name = "tagsText")]
+        #[qproperty(bool, is_pinned, READ, NOTIFY = metadata_changed, cxx_name = "isPinned")]
+        #[qproperty(bool, is_archived, READ, NOTIFY = metadata_changed, cxx_name = "isArchived")]
+        #[qproperty(i32, priority, READ, NOTIFY = metadata_changed)]
+        #[qproperty(QStringList, tags, READ, NOTIFY = metadata_changed)]
+        #[qproperty(QString, tags_text, READ, NOTIFY = metadata_changed, cxx_name = "tagsText")]
         #[qproperty(QStringList, search_result_ids, READ, NOTIFY = search_changed, cxx_name = "searchResultIds")]
         #[qproperty(QStringList, search_result_titles, READ, NOTIFY = search_changed, cxx_name = "searchResultTitles")]
         #[qproperty(QStringList, search_result_snippets, READ, NOTIFY = search_changed, cxx_name = "searchResultSnippets")]
@@ -86,6 +88,8 @@ pub mod ffi {
         fn list_changed(self: Pin<&mut Self>);
         #[qsignal]
         fn selection_changed(self: Pin<&mut Self>);
+        #[qsignal]
+        fn metadata_changed(self: Pin<&mut Self>);
         #[qsignal]
         fn status_changed(self: Pin<&mut Self>);
         #[qsignal]
@@ -887,6 +891,9 @@ impl ffi::NotesBackend {
             }
         }
         self.as_mut().list_changed();
+        if success {
+            self.as_mut().metadata_changed();
+        }
         if editor && success {
             self.as_mut().selection_changed();
         }
@@ -1125,15 +1132,15 @@ impl ffi::NotesBackend {
     }
 
     pub fn set_pinned(self: Pin<&mut Self>, pinned: bool) -> bool {
-        self.perform(true, |session| session.set_pinned(pinned))
+        self.perform(false, |session| session.set_pinned(pinned))
     }
 
     pub fn set_archived(self: Pin<&mut Self>, archived: bool) -> bool {
-        self.perform(true, |session| session.set_archived(archived))
+        self.perform(false, |session| session.set_archived(archived))
     }
 
     pub fn set_priority(self: Pin<&mut Self>, priority: i32) -> bool {
-        self.perform(true, |session| session.set_priority(priority))
+        self.perform(false, |session| session.set_priority(priority))
     }
 
     pub fn set_tags(self: Pin<&mut Self>, tags: QString) -> bool {
@@ -1143,7 +1150,7 @@ impl ffi::NotesBackend {
             .map(|s| s.trim().to_string())
             .filter(|s| !s.is_empty())
             .collect();
-        self.perform(true, |session| session.set_tags(rust_tags))
+        self.perform(false, |session| session.set_tags(rust_tags))
     }
 
     pub fn note_color(&self) -> QString {
@@ -1685,7 +1692,7 @@ impl ffi::NotesBackend {
     }
 
     pub fn set_locked(self: Pin<&mut Self>, locked: bool) -> bool {
-        self.perform(true, |session| session.set_locked(locked))
+        self.perform(false, |session| session.set_locked(locked))
     }
 
     pub fn set_note_locked(self: Pin<&mut Self>, id: QString, locked: bool) -> bool {

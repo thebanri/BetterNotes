@@ -245,7 +245,7 @@ Window {
                         Label { text: qsTr("Make it yours"); font.pixelSize: 21; font.weight: Font.DemiBold; color: modalRoot.theme.textPrimary }
                         Label {
                             Layout.fillWidth: true
-                            text: modalRoot.backend.draftTitle.trim() || qsTr("Untitled note")
+                            text: modalRoot.noteWindow.noteTitle.trim() || qsTr("Untitled note")
                             textFormat: Text.PlainText
                             elide: Text.ElideRight
                             font.pixelSize: 12
@@ -505,8 +505,10 @@ Window {
                         SectionTitle { text: qsTr("Note at a glance") }
                         Label {
                             Layout.fillWidth: true
-                            text: qsTr("%1 characters · %2 words").arg(modalRoot.noteWindow.plainContent.length)
-                                .arg(modalRoot.noteWindow.plainContent.trim().length ? modalRoot.noteWindow.plainContent.trim().split(/\s+/).length : 0)
+                            text: {
+                                const stats = modalRoot.noteWindow.textStats()
+                                return qsTr("%1 characters · %2 words").arg(stats.characters).arg(stats.words)
+                            }
                             color: modalRoot.theme.textSecondary
                             wrapMode: Text.WordWrap
                         }

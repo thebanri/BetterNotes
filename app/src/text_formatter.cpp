@@ -1,8 +1,10 @@
 #include "text_formatter.h"
 
+#include <QEvent>
 #include <QImage>
 #include <algorithm>
 #include <QImageReader>
+#include <QMouseEvent>
 #include <QPixmap>
 #include <QRegularExpression>
 #include <QTextBlock>
@@ -11,6 +13,13 @@
 #include <QTextList>
 
 namespace {
+thread_local int g_formatterMarkerDepth = 0;
+
+struct FormatterMarkerScope {
+    FormatterMarkerScope() { ++g_formatterMarkerDepth; }
+    ~FormatterMarkerScope() { --g_formatterMarkerDepth; }
+};
+
 QTextCursor selection(QQuickTextDocument *quickDocument, int start, int end) {
     auto *document = quickDocument ? quickDocument->textDocument() : nullptr;
     if (!document || start < 0 || end <= start ||
@@ -1003,6 +1012,7 @@ bool TextFormatter::toggleCheck(QQuickTextDocument *quickDocument,
     const int state = checkState(quickDocument, position);
     if (state == 0)
         return false;
+    FormatterMarkerScope scope;
     auto *document = quickDocument->textDocument();
     const auto block = document->findBlock(position);
     QTextCursor cursor(document);
@@ -1294,9 +1304,95 @@ bool TextFormatter::clearEmptyFormatting(QQuickTextDocument *quickDocument) {
     return true;
 }
 
+namespace {
+// Qt 6.12's QQuickTextControl toggles checklist markers on clicks near the
+// left edge of a list item, which with a compact indent overlaps the first
+// characters of the item's text and desynchronises our strike-through state.
+// BetterNotes handles checkbox clicks through its own overlay (checkBox);
+// clicks that reach the editor itself are text clicks and must leave markers
+// alone.
+class MarkerClickGuard : public QObject {
+  public:
+    MarkerClickGuard(QObject *editor, QTextDocument *document)
+        : QObject(editor), m_document(document) {
+        setObjectName(QStringLiteral("markerClickGuard"));
+        editor->installEventFilter(this);
+        connect(document, &QTextDocument::contentsChanged, this, [this] {
+            if (g_formatterMarkerDepth > 0) {
+                m_guarding = false;
+                m_saved.clear();
+                return;
+            }
+            if (!m_guarding || m_restoring)
+                return;
+            restoreMarkers();
+        });
+    }
+
+  protected:
+    bool eventFilter(QObject *, QEvent *event) override {
+        if (event->type() == QEvent::MouseButtonPress ||
+            event->type() == QEvent::MouseButtonRelease) {
+            auto *mouse = static_cast<QMouseEvent *>(event);
+            if (mouse->button() == Qt::LeftButton && m_document) {
+                m_saved.clear();
+                for (auto block = m_document->begin(); block.isValid();
+                     block = block.next()) {
+                    const auto marker = block.blockFormat().marker();
+                    if (marker != QTextBlockFormat::MarkerType::NoMarker)
+                        m_saved.append({block.blockNumber(), marker});
+                }
+                if (!m_saved.isEmpty()) {
+                    m_guarding = true;
+                    QMetaObject::invokeMethod(
+                        this,
+                        [this] {
+                            m_guarding = false;
+                            m_saved.clear();
+                        },
+                        Qt::QueuedConnection);
+                }
+            }
+        }
+        return false;
+    }
+
+  private:
+    void restoreMarkers() {
+        if (!m_document || m_saved.isEmpty())
+            return;
+        m_restoring = true;
+        for (const auto &entry : std::as_const(m_saved)) {
+            const auto block = m_document->findBlockByNumber(entry.first);
+            if (!block.isValid() || block.blockFormat().marker() == entry.second)
+                continue;
+            QTextCursor cursor(block);
+            cursor.joinPreviousEditBlock();
+            auto format = cursor.blockFormat();
+            format.setMarker(entry.second);
+            cursor.setBlockFormat(format);
+            cursor.endEditBlock();
+        }
+        m_restoring = false;
+    }
+
+    QTextDocument *m_document = nullptr;
+    QList<QPair<int, QTextBlockFormat::MarkerType>> m_saved;
+    bool m_guarding = false;
+    bool m_restoring = false;
+};
+} // namespace
+
 void TextFormatter::prepare(QQuickTextDocument *quickDocument) {
-    if (auto *document = quickDocument ? quickDocument->textDocument() : nullptr)
+    if (auto *document = quickDocument ? quickDocument->textDocument() : nullptr) {
         document->setIndentWidth(22);
+        if (auto *editor = quickDocument->parent()) {
+            if (!editor->findChild<QObject *>(QStringLiteral("markerClickGuard"),
+                                              Qt::FindDirectChildrenOnly)) {
+                new MarkerClickGuard(editor, document);
+            }
+        }
+    }
 }
 
 int TextFormatter::listLevel(QQuickTextDocument *quickDocument, int position) const {

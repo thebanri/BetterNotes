@@ -101,15 +101,35 @@ ApplicationWindow {
     property bool isRichText: false
 
     property bool loadingContent: false
+    property bool presenting: false
+    property string lastSyncedTitle: ""
+    property string lastSyncedContent: ""
+    readonly property string noteTitle: titleEditor.text
     readonly property bool hasTextSelection: contentEditor.selectionStart !== contentEditor.selectionEnd
     readonly property string plainContent: contentEditor.text.length ? contentEditor.getText(0, contentEditor.length).replace(/[\u2028\u2029]/g, "\n") : ""
     property alias settingsWindow: settingsModal
 
+    function syncTitle() {
+        if (loadingContent || titleEditor.text === lastSyncedTitle) return
+        backend.editTitle(titleEditor.text)
+        lastSyncedTitle = titleEditor.text
+        autosave.restart()
+    }
+
+    function markContentEdited() {
+        if (loadingContent) return
+        backend.editContent(contentEditor.text)
+        lastSyncedContent = contentEditor.text
+        autosave.restart()
+    }
+
     // Read the backend only on external changes. A live text binding would feed
     // serialized HTML back into the document and reset selection/undo history.
     function loadContent() {
-        if (loadingContent || contentEditor.text === backend.draftContent) return
+        if (loadingContent) return
         loadingContent = true
+        titleEditor.text = backend.draftTitle
+        lastSyncedTitle = titleEditor.text
         isRichText = checkRichText(backend.draftContent)
         contentEditor.textFormat = isRichText ? TextEdit.RichText : TextEdit.PlainText
         contentEditor.text = backend.draftContent
@@ -119,6 +139,8 @@ ApplicationWindow {
             // Older notes kept images inside paragraphs of text.
             formatter.separateImages(contentEditor.textDocument)
         }
+        lastSyncedContent = contentEditor.text
+        typedLength = contentEditor.length
         loadingContent = false
         Qt.callLater(updateCodeBoxes)
         Qt.callLater(updateCheckBoxes)
@@ -133,18 +155,20 @@ ApplicationWindow {
         // Switching textFormat reinterprets its input. Escape plain text once
         // so literal tags, ampersands, whitespace and line breaks survive.
         const plain = contentEditor.getText(0, contentEditor.length)
+            .replace(/\r\n/g, "\n")
+            .replace(/[\u2028\u2029]/g, "\n")
         const escaped = plain.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
         const paragraphs = escaped.split("\n").map(function(line) {
             return '<p style="white-space: pre-wrap; margin: 0;">' + (line || "<br>") + '</p>'
         }).join("")
         loadingContent = true
         isRichText = true
+        contentEditor.text = ""
         contentEditor.textFormat = TextEdit.RichText
         contentEditor.text = "<html><body>" + paragraphs + "</body></html>"
         loadingContent = false
         contentEditor.select(start, end)
-        backend.editContent(contentEditor.text)
-        autosave.restart()
+        markContentEdited()
     }
 
     function prepareSelection() {
@@ -156,13 +180,11 @@ ApplicationWindow {
 
     function checkRichText(content) {
         if (!content || content.length === 0) return false
-        return content.indexOf("<!DOCTYPE") !== -1 ||
-               content.indexOf("<html") !== -1 ||
-               content.indexOf("<h1") !== -1 ||
-               content.indexOf("<h2") !== -1 ||
-               content.indexOf("<img") !== -1 ||
-               content.indexOf("<font") !== -1 ||
-               content.indexOf("<u>") !== -1
+        const trimmed = content.replace(/^\s+/, "")
+        return trimmed.startsWith("<!DOCTYPE HTML") ||
+               trimmed.startsWith("<!doctype html") ||
+               (trimmed.startsWith("<html") && content.indexOf("<body") !== -1) ||
+               content.indexOf('name="qrichtext"') !== -1
     }
 
     readonly property color activeBg: theme.noteTint(noteTint, "bg")
@@ -228,7 +250,9 @@ ApplicationWindow {
     NotesBackend { id: backend; objectName: "notesBackend" }
     Connections {
         target: backend
-        function onDraftContentChanged() { noteWindow.loadContent() }
+        function onDraftContentChanged() {
+            if (!noteWindow.presenting) noteWindow.loadContent()
+        }
     }
     ApplicationInfo { id: platformInfo }
     DesktopWidgets { id: desktopWidgets }
@@ -242,7 +266,11 @@ ApplicationWindow {
     }
 
     function present(fallbackScreen) {
-        if (!backend.initializeNote(noteId)) return false
+        presenting = true
+        if (!backend.initializeNote(noteId)) {
+            presenting = false
+            return false
+        }
         collapsed = backend.savedCollapsed()
         const savedColor = backend.noteColor()
         if (savedColor && savedColor.length > 0) noteTint = savedColor
@@ -251,6 +279,7 @@ ApplicationWindow {
         const savedSize = backend.noteFontSize()
         if (savedSize > 0) noteFontSize = savedSize
         loadContent()
+        presenting = false
         widget = widgetMode && desktopWidgets.mode() !== ""
         place({x: backend.savedX(), y: backend.savedY(), width: backend.savedWidth(),
             height: backend.savedHeight(), screen: backend.savedScreen(),
@@ -475,9 +504,26 @@ ApplicationWindow {
         // qmllint disable missing-property
         Qt.inputMethod.commit()
         // qmllint enable missing-property
+        if (tagsEditor.text.trim().length > 0) {
+            addTags(tagsEditor.text)
+            tagsEditor.text = ""
+        }
+        tagsEditor.focus = false
         titleEditor.focus = false
         contentEditor.focus = false
+        linkScan.stop()
         autosave.stop()
+        autosaveRetry.stop()
+        if (initialized && !loadingContent) {
+            if (titleEditor.text !== lastSyncedTitle) {
+                backend.editTitle(titleEditor.text)
+                lastSyncedTitle = titleEditor.text
+            }
+            if (contentEditor.text !== lastSyncedContent) {
+                backend.editContent(contentEditor.text)
+                lastSyncedContent = contentEditor.text
+            }
+        }
         const success = backend.save()
         if (success) saved()
         return success
@@ -514,6 +560,11 @@ ApplicationWindow {
         collapsed = !collapsed
         resizeHeight(collapsed ? collapsedHeight : expandedHeight)
         placing = false
+        if (!collapsed) {
+            Qt.callLater(updateCodeBoxes)
+            Qt.callLater(updateCheckBoxes)
+            gifs.refresh()
+        }
         persist(true)
     }
 
@@ -540,11 +591,13 @@ ApplicationWindow {
         settingsModal.close()
         if (!retiring) {
             if (!flush()) {
+                explicitClose = false
                 close.accepted = false
                 return
             }
             if (explicitClose) {
                 if (!persist(false)) {
+                    explicitClose = false
                     close.accepted = false
                     return
                 }
@@ -553,7 +606,9 @@ ApplicationWindow {
             }
         }
         geometrySave.stop()
+        linkScan.stop()
         autosave.stop()
+        autosaveRetry.stop()
         dismissed(noteId)
     }
 
@@ -590,7 +645,7 @@ ApplicationWindow {
                         width: noteWindow.expandedWidth,
                         height: noteWindow.expandedHeight,
                         screen: noteWindow.normalScreen,
-                        positioned: noteWindow.canPosition || noteWindow.widget || noteWindow.backend.savedPositioned()
+                        positioned: noteWindow.canPosition || noteWindow.widget || backend.savedPositioned()
                     }, null, false)
                 } else if (hasTarget) {
                     noteWindow.place({
@@ -599,7 +654,7 @@ ApplicationWindow {
                         width: noteWindow.expandedWidth,
                         height: noteWindow.expandedHeight,
                         screen: noteWindow.normalScreen,
-                        positioned: noteWindow.canPosition || noteWindow.widget || noteWindow.backend.savedPositioned()
+                        positioned: noteWindow.canPosition || noteWindow.widget || backend.savedPositioned()
                     }, noteWindow.screen, false)
                     noteWindow.persist(true)
                 }
@@ -620,7 +675,22 @@ ApplicationWindow {
     Timer {
         id: autosave
         interval: 500
-        onTriggered: { if (backend.save()) noteWindow.saved() }
+        onTriggered: {
+            if (backend.save()) {
+                autosaveRetry.stop()
+                noteWindow.saved()
+            } else if (backend.dirty && backend.errorMessage.indexOf("another process") < 0) {
+                // Retry transient lock/storage errors automatically so edits are not left unsaved.
+                autosaveRetry.restart()
+            }
+        }
+    }
+    Timer {
+        id: autosaveRetry
+        interval: 2000
+        onTriggered: {
+            if (backend.dirty && backend.save()) noteWindow.saved()
+        }
     }
 
     header: Item {
@@ -755,6 +825,7 @@ ApplicationWindow {
             Label {
                 Layout.fillWidth: true
                 text: noteWindow.collapsed ? (titleEditor.text.trim() || qsTr("Untitled note")) : ""
+                textFormat: Text.PlainText
                 font.pixelSize: 12
                 font.weight: Font.DemiBold
                 color: theme.noteText
@@ -839,8 +910,7 @@ ApplicationWindow {
             ensureRichText()
         }
         if (formatter.linkify(contentEditor.textDocument, theme.link) > 0) {
-            backend.editContent(contentEditor.text)
-            autosave.restart()
+            markContentEdited()
         }
     }
 
@@ -911,6 +981,7 @@ ApplicationWindow {
         if (formatter.resizeImage(contentEditor.textDocument, selectedImage, clamped)) {
             contentEditor.select(selectedImage, selectedImage + 1)
             updateImageSelection()
+            markContentEdited()
         }
     }
 
@@ -939,8 +1010,7 @@ ApplicationWindow {
         if (end < 0) return position
         contentEditor.forceActiveFocus()
         contentEditor.cursorPosition = Math.min(end, contentEditor.length)
-        backend.editContent(contentEditor.text)
-        autosave.restart()
+        markContentEdited()
         gifs.refresh()
         return end
     }
@@ -964,7 +1034,10 @@ ApplicationWindow {
 
     // Typing "- ", "* ", ". " or "1. " at the start of a line starts a list.
     function continueList() {
-        if (isRichText) formatter.uncheckNewItem(contentEditor.textDocument, contentEditor.cursorPosition)
+        if (isRichText) {
+            formatter.uncheckNewItem(contentEditor.textDocument, contentEditor.cursorPosition)
+            if (contentEditor.text !== lastSyncedContent) markContentEdited()
+        }
         const position = contentEditor.cursorPosition
         if (position < 2 || contentEditor.getText(position - 1, position) !== " ") return
         if (!isRichText) {
@@ -974,8 +1047,7 @@ ApplicationWindow {
         const caret = formatter.autoList(contentEditor.textDocument, contentEditor.cursorPosition)
         if (caret < 0) return
         contentEditor.cursorPosition = caret
-        backend.editContent(contentEditor.text)
-        autosave.restart()
+        markContentEdited()
     }
 
     // Bulleted ("bullet") or numbered ("number") lists for the selected lines,
@@ -990,8 +1062,7 @@ ApplicationWindow {
         contentEditor.forceActiveFocus()
         ensureRichText()
         formatter.toggleList(contentEditor.textDocument, contentEditor.selectionStart, contentEditor.selectionEnd, kind)
-        backend.editContent(contentEditor.text)
-        autosave.restart()
+        markContentEdited()
     }
 
     // Code blocks: a line of ``` then Enter starts one, and the same line in
@@ -1010,8 +1081,7 @@ ApplicationWindow {
         if (caret < 0) return false
         contentEditor.cursorPosition = caret
         typingFont(formatter.codeActive(contentEditor.textDocument, caret, caret))
-        backend.editContent(contentEditor.text)
-        autosave.restart()
+        markContentEdited()
         return true
     }
 
@@ -1020,8 +1090,7 @@ ApplicationWindow {
         if (!isRichText || hasTextSelection) return false
         if (!formatter.endEmptyCodeLine(contentEditor.textDocument, contentEditor.cursorPosition)) return false
         typingFont(false)
-        backend.editContent(contentEditor.text)
-        autosave.restart()
+        markContentEdited()
         return true
     }
 
@@ -1033,8 +1102,7 @@ ApplicationWindow {
         if (caret < 0) return false
         contentEditor.cursorPosition = caret
         typingFont(false)
-        backend.editContent(contentEditor.text)
-        autosave.restart()
+        markContentEdited()
         return true
     }
 
@@ -1076,8 +1144,7 @@ ApplicationWindow {
         ensureRichText()
         formatter.toggleCode(contentEditor.textDocument, contentEditor.selectionStart, contentEditor.selectionEnd)
         typingFont(formatter.codeActive(contentEditor.textDocument, contentEditor.cursorPosition, contentEditor.cursorPosition))
-        backend.editContent(contentEditor.text)
-        autosave.restart()
+        markContentEdited()
     }
 
     // ---- Checklists, indentation, alignment -------------------------------
@@ -1101,8 +1168,7 @@ ApplicationWindow {
 
     function toggleCheck(position) {
         if (!formatter.toggleCheck(contentEditor.textDocument, position)) return false
-        backend.editContent(contentEditor.text)
-        autosave.restart()
+        markContentEdited()
         Qt.callLater(updateCheckBoxes)
         return true
     }
@@ -1110,8 +1176,7 @@ ApplicationWindow {
     function indent(delta) {
         if (!isRichText) return false
         if (!formatter.indentList(contentEditor.textDocument, contentEditor.selectionStart, contentEditor.selectionEnd, delta)) return false
-        backend.editContent(contentEditor.text)
-        autosave.restart()
+        markContentEdited()
         return true
     }
 
@@ -1138,8 +1203,7 @@ ApplicationWindow {
         contentEditor.forceActiveFocus()
         ensureRichText()
         formatter.setAlignment(contentEditor.textDocument, contentEditor.selectionStart, contentEditor.selectionEnd, value)
-        backend.editContent(contentEditor.text)
-        autosave.restart()
+        markContentEdited()
     }
 
     // Words and characters in the note, or in the selection when there is one.
@@ -1265,8 +1329,7 @@ ApplicationWindow {
         ensureRichText()
         formatter.replaceRange(contentEditor.textDocument, match.start, match.end, findBar.replacement)
         contentEditor.cursorPosition = match.start + findBar.replacement.length
-        backend.editContent(contentEditor.text)
-        autosave.restart()
+        markContentEdited()
         findIndex = -1
         runFind(0)
     }
@@ -1275,8 +1338,7 @@ ApplicationWindow {
         if (!findBar.query.length) return 0
         ensureRichText()
         const count = formatter.replaceAll(contentEditor.textDocument, findBar.query, findBar.replacement, findBar.caseSensitive)
-        backend.editContent(contentEditor.text)
-        autosave.restart()
+        markContentEdited()
         findIndex = -1
         runFind(0)
         findBar.status = qsTr("Replaced %n", "", count)
@@ -1324,6 +1386,7 @@ ApplicationWindow {
     function applyTextColor(colorHex, isDefault) {
         if (!prepareSelection()) return
         formatter.color(contentEditor.textDocument, contentEditor.selectionStart, contentEditor.selectionEnd, colorHex, isDefault)
+        markContentEdited()
     }
 
     function toggleHeading(level) {
@@ -1334,6 +1397,7 @@ ApplicationWindow {
         const active = formatter.sizeActive(contentEditor.textDocument, contentEditor.selectionStart, contentEditor.selectionEnd, size)
         formatter.heading(contentEditor.textDocument, contentEditor.selectionStart, contentEditor.selectionEnd,
             active ? noteFontSize : size, !active)
+        markContentEdited()
     }
 
     function inlineStyleActive(tag) {
@@ -1345,6 +1409,7 @@ ApplicationWindow {
     function toggleInlineStyle(tag) {
         if (!prepareSelection()) return
         formatter.toggleStyle(contentEditor.textDocument, contentEditor.selectionStart, contentEditor.selectionEnd, tag)
+        markContentEdited()
     }
 
     // Editor length at the last text change, to tell how much was typed.
@@ -1354,7 +1419,9 @@ ApplicationWindow {
     function keepTypingOutOfLinks(grown) {
         if (hasTextSelection) return
         const end = contentEditor.cursorPosition
-        formatter.unlinkTyped(contentEditor.textDocument, end - grown, end)
+        if (formatter.unlinkTyped(contentEditor.textDocument, end - grown, end)) {
+            markContentEdited()
+        }
     }
 
     // The text a link goes on: the selection, else the link at the caret.
@@ -1385,6 +1452,7 @@ ApplicationWindow {
         contentEditor.select(start, end)
         if (!prepareSelection()) return
         formatter.setLink(contentEditor.textDocument, contentEditor.selectionStart, contentEditor.selectionEnd, href, theme.link)
+        markContentEdited()
     }
 
     Shortcut {
@@ -1617,14 +1685,56 @@ ApplicationWindow {
         visible: !noteWindow.collapsed
         clip: true
 
-        Label {
+        Rectangle {
             visible: backend.errorMessage.length > 0 || backend.windowError.length > 0
-            text: backend.errorMessage || backend.windowError
-            textFormat: Text.PlainText
-            wrapMode: Text.WordWrap
             Layout.fillWidth: true
-            color: theme.danger
-            Accessible.role: Accessible.AlertMessage
+            implicitHeight: noteErrorRow.implicitHeight + 10
+            radius: theme.radiusSm
+            color: theme.dangerSubtle
+            border.width: 1
+            border.color: theme.danger
+
+            RowLayout {
+                id: noteErrorRow
+                anchors.fill: parent
+                anchors.margins: 5
+                spacing: 6
+                Label {
+                    text: backend.errorMessage || backend.windowError
+                    textFormat: Text.PlainText
+                    wrapMode: Text.WordWrap
+                    font.pixelSize: 11
+                    Layout.fillWidth: true
+                    color: theme.danger
+                    Accessible.role: Accessible.AlertMessage
+                }
+                UI.StyledButton {
+                    visible: backend.errorMessage.length > 0 && backend.dirty
+                    text: qsTr("Retry")
+                    theme: noteWindow.theme
+                    variant: "ghost"
+                    font.pixelSize: 11
+                    implicitHeight: 22
+                    padding: 2
+                    leftPadding: 6
+                    rightPadding: 6
+                    focusPolicy: Qt.NoFocus
+                    onClicked: noteWindow.flush()
+                }
+                UI.StyledButton {
+                    visible: backend.errorMessage.length > 0
+                    text: qsTr("Reload")
+                    theme: noteWindow.theme
+                    variant: "ghost"
+                    font.pixelSize: 11
+                    implicitHeight: 22
+                    padding: 2
+                    leftPadding: 6
+                    rightPadding: 6
+                    focusPolicy: Qt.NoFocus
+                    onClicked: noteWindow.showDialog(reloadDialog)
+                }
+            }
         }
 
         TextField {
@@ -1635,7 +1745,6 @@ ApplicationWindow {
             Layout.fillWidth: true
             placeholderText: qsTr("Title")
             Accessible.name: qsTr("Note title")
-            text: backend.draftTitle
             selectByMouse: true
             font.pixelSize: 15
             font.weight: Font.DemiBold
@@ -1649,7 +1758,8 @@ ApplicationWindow {
                 border.color: theme.border
                 radius: theme.radiusSm
             }
-            onTextEdited: { backend.editTitle(text); autosave.restart() }
+            onTextChanged: noteWindow.syncTitle()
+            onTextEdited: noteWindow.syncTitle()
         }
 
         RowLayout {
@@ -2268,9 +2378,8 @@ ApplicationWindow {
                     noteWindow.typedLength = length
                     // A GIF frame redraws the document without editing it.
                     if (gifs.updating || noteWindow.loadingContent) return
-                    if (text !== backend.draftContent) {
-                        backend.editContent(text)
-                        autosave.restart()
+                    if (text !== noteWindow.lastSyncedContent || text !== backend.draftContent) {
+                        noteWindow.markContentEdited()
                         linkScan.restart()
                         if (grown > 0 && noteWindow.isRichText) Qt.callLater(noteWindow.keepTypingOutOfLinks, grown)
                         // The caret moves past typed text after this signal.
@@ -2285,7 +2394,7 @@ ApplicationWindow {
                     if (length === 0 && noteWindow.deleting
                             && formatter.clearEmptyFormatting(contentEditor.textDocument)) {
                         noteWindow.typingFont(false)
-                        backend.editContent(text)
+                        noteWindow.markContentEdited()
                     }
                 }
                 onWidthChanged: {
@@ -2315,7 +2424,7 @@ ApplicationWindow {
                             radius: 4
                             color: checkCell.modelData.checked ? theme.accent : "transparent"
                             border.width: checkCell.modelData.checked ? 0 : 1.5
-                            border.color: checkHover.hovered ? theme.accent : theme.noteTextSecondary
+                            border.color: checkMouse.containsMouse ? theme.accent : theme.noteTextSecondary
                             UI.AppIcon {
                                 anchors.centerIn: parent
                                 visible: checkCell.modelData.checked
@@ -2325,9 +2434,12 @@ ApplicationWindow {
                                 color: "white"
                             }
                         }
-                        HoverHandler { id: checkHover; cursorShape: Qt.PointingHandCursor }
-                        TapHandler {
-                            onTapped: noteWindow.toggleCheck(checkCell.modelData.position)
+                        MouseArea {
+                            id: checkMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: noteWindow.toggleCheck(checkCell.modelData.position)
                         }
                     }
                 }
@@ -2393,10 +2505,21 @@ ApplicationWindow {
                 // last code line ends the block, and on an empty list item
                 // ends the list.
                 Keys.onReturnPressed: function(event) {
-                    event.accepted = event.modifiers === Qt.NoModifier
-                        && (noteWindow.codeFence() || noteWindow.leaveCodeBlock() || noteWindow.leaveEmptySubItem()
-                            || (noteWindow.isRichText
-                                && formatter.endEmptyListItem(contentEditor.textDocument, contentEditor.cursorPosition)))
+                    if (event.modifiers !== Qt.NoModifier) {
+                        event.accepted = false
+                        return
+                    }
+                    if (noteWindow.codeFence() || noteWindow.leaveCodeBlock() || noteWindow.leaveEmptySubItem()) {
+                        event.accepted = true
+                        return
+                    }
+                    if (noteWindow.isRichText
+                            && formatter.endEmptyListItem(contentEditor.textDocument, contentEditor.cursorPosition)) {
+                        noteWindow.markContentEdited()
+                        event.accepted = true
+                        return
+                    }
+                    event.accepted = false
                 }
                 Keys.onDownPressed: function(event) {
                     const caret = positionToRectangle(cursorPosition)
@@ -2419,6 +2542,19 @@ ApplicationWindow {
                     noteWindow.deleting = event.key === Qt.Key_Backspace || event.key === Qt.Key_Delete
                         || event.matches(StandardKey.Cut)
                     if (noteWindow.deleting) Qt.callLater(function() { noteWindow.deleting = false })
+                    // Ctrl+Shift+V pastes plain text without external HTML styling.
+                    if ((event.modifiers & Qt.ControlModifier) && (event.modifiers & Qt.ShiftModifier)
+                            && event.key === Qt.Key_V) {
+                        const plain = backend.getClipboardText()
+                        if (plain.length > 0) {
+                            if (noteWindow.hasTextSelection) {
+                                contentEditor.remove(contentEditor.selectionStart, contentEditor.selectionEnd)
+                            }
+                            contentEditor.insert(contentEditor.cursorPosition, plain)
+                        }
+                        event.accepted = true
+                        return
+                    }
                     if (event.matches(StandardKey.Paste)) {
                         event.accepted = noteWindow.pasteImages()
                     }
